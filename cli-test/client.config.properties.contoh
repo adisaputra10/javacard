@@ -1,0 +1,4 @@
+# Salin menjadi client.config.properties, lalu isi kunci SCP03 simulator Oracle Anda (32 angka heksadesimal).
+A000000151000000_scp03enc_10=ISI_KUNCI_ENC
+A000000151000000_scp03mac_10=ISI_KUNCI_MAC
+A000000151000000_scp03dek_10=ISI_KUNCI_DEK

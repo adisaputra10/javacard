@@ -1,0 +1,33 @@
+# Repo publik: hanya yang terdaftar di sini yang ikut. Selain itu tetap di PC.
+/*
+!/.gitignore
+!/README.md
+!/emrtd/
+!/cli-test/
+!/workspace/
+
+# Kunci, sertifikat latihan, hasil, dan foto
+/emrtd/build/
+/emrtd/hasil/
+/emrtd/data/kunci/
+/emrtd/data/pki/
+/emrtd/data/pki-eac/
+/emrtd/data/foto.jpg
+*.dpapi
+*.key
+*.enc
+cadangan-*.json
+*.log
+
+# Memuat rincian dari dokumen rahasia Infineon
+/emrtd/uji-infineon.ps1
+
+# cli-test: hanya contoh pengaturan (sisanya milik Oracle atau berisi kunci)
+/cli-test/*
+!/cli-test/client.config.properties.contoh
+
+# Proyek IDE: hanya kode sumber
+/workspace/*
+!/workspace/JCProject/
+/workspace/JCProject/*
+!/workspace/JCProject/src/
