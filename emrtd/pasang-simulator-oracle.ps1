@@ -1,8 +1,10 @@
 # Menyiapkan simulator Oracle dari dua kit yang sudah diunduh dan diekstrak. Cukup sekali.
 #   .\pasang-simulator-oracle.ps1 -Simulator 'C:\Unduhan\java_card_devkit_simulator-win-bin-...' -Tools 'C:\Unduhan\java_card_devkit_tools-bin-...'
 # Kunci kartu simulator dibuat acak dan disimpan di cli-test\client.config.properties (tidak ikut Git).
-param([Parameter(Mandatory)][string]$Simulator, [Parameter(Mandatory)][string]$Tools, [string]$Tujuan = (Split-Path $PSScriptRoot))
+param([Parameter(Mandatory)][string]$Simulator, [Parameter(Mandatory)][string]$Tools, [string]$Tujuan)
 $ErrorActionPreference = 'Stop'
+# Tidak dijadikan nilai bawaan parameter: di sana $PSScriptRoot masih kosong kalau skrip dijalankan dengan -File.
+if (-not $Tujuan) { $Tujuan = Split-Path $PSScriptRoot }
 . "$(Split-Path $PSScriptRoot)\ui-javafx\java.ps1"
 foreach ($f in "$Simulator\runtime\bin\jcsw.exe", "$Simulator\tools\Configurator.jar", "$Simulator\client\COMService\socketprovider.jar", "$Tools\lib\tools.jar") {
   if (-not (Test-Path $f)) { throw "Tidak ditemukan: $f. Pilih folder hasil ekstrak yang langsung berisi folder runtime (Simulator) atau lib (Tools)." }
