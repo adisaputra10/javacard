@@ -1,5 +1,7 @@
 # Applet e-paspor (eMRTD) dengan PACE, untuk latihan
 
+Untuk memakai aplikasinya tanpa baris perintah, baca [panduan untuk pemula](../ui-javafx/PANDUAN.md).
+
 Alur: **ambil alih kunci kartu**, **perso** (pasang applet, isi data, kunci), lalu **tap**.
 
 | Perintah | Fungsi |
@@ -8,9 +10,53 @@ Alur: **ambil alih kunci kartu**, **perso** (pasang applet, isi data, kunci), la
 | `.\uji-infineon.ps1` | Sama, di simulator Infineon. Jalan setelah RDP terputus |
 | `.\cek.ps1` | Status simulator dan pembaca kartu (hanya membaca) |
 | `.\cadangan-kunci.ps1 -Buat` | Cadangan kunci induk berkata sandi (`-Pulihkan` untuk mengembalikan) |
+| `.\pasang-simulator-oracle.ps1` | Menyiapkan simulator Oracle dari kit yang diunduh |
 | `.\build.ps1` | Bangun ulang setelah kode diubah |
 
 Arsitektur lengkap (high level, low level, flow, sequence diagram, test case): [ARSITEKTUR.md](ARSITEKTUR.md).
+
+## Memasang simulator
+Simulator dipakai kalau tidak ada card reader fisik. Pilih salah satu; tidak perlu keduanya. Keduanya berlisensi, jadi tidak ikut di repo ini dan harus diunduh sendiri.
+
+| | Oracle | Infineon |
+|---|---|---|
+| Sumber | [Unduhan Java Card di oracle.com](https://www.oracle.com/java/technologies/javacard-downloads.html) | Infineon Java Card IDE 6.0, dari Infineon |
+| Hak Administrator | Tidak perlu | Sekali, untuk driver |
+| Letak | `cli-test\simulator` | `C:\Program Files\Infineon Technologies` |
+
+### Simulator Oracle
+1. Unduh dua kit versi 26: **Java Card Development Kit Simulator** (Windows) dan **Java Card Development Kit Tools**. Ekstrak keduanya.
+2. Dari folder `emrtd`, jalankan skrip ini dengan letak hasil ekstraknya:
+
+   ```powershell
+   .\pasang-simulator-oracle.ps1 -Simulator 'C:\Unduhan\java_card_devkit_simulator-win-bin-...' -Tools 'C:\Unduhan\java_card_devkit_tools-bin-...'
+   ```
+
+   Skrip menyalin kit ke `jcdk-simulator-26.0` dan `jcdk-tools-26.0`, menyiapkan `cli-test\simulator`, lalu memasukkan kunci kartu acak ke `jcsw.exe` dan mencatatnya di `cli-test\client.config.properties`. Perlu Java 21, dari `JAVA_HOME` atau Java Card IDE.
+3. Coba: menu **Simulator > Nyalakan simulator Oracle** di [aplikasi](../ui-javafx/README.md), atau `.\jalankan.ps1`.
+
+### Simulator Infineon
+1. Pasang **Infineon Java Card IDE 6.0** di lokasi bawaannya.
+2. Pasang driver reader virtualnya: di folder pemasangan, buka `eclipse\plugins\com.infineon.jcide.target.secora...\JC_Platform\Drivers\InfineonVirtualJCCAD`, klik kanan `install.bat`, lalu **Run as administrator**. Jalankan sekali saja: setiap pengulangan menambah satu reader lagi.
+3. Periksa bahwa **Device Manager > Smart card readers** menampilkan "Infineon Virtual JC CAD Reader". Kalau belum, mulai ulang Windows.
+4. Simpan kunci kartu simulator dari dokumentasi Infineon di `cli-test\infineon.properties` (tidak ikut Git):
+
+   ```properties
+   A000000151000000_scp03enc_01=KUNCI_ENC
+   A000000151000000_scp03mac_01=KUNCI_MAC
+   A000000151000000_scp03dek_01=KUNCI_DEK
+   ```
+5. Coba: menu **Simulator > Nyalakan simulator Infineon**. Java Card IDE tidak perlu dibuka.
+
+### Kalau tidak berhasil
+| Gejala | Sebab dan cara mengatasi |
+|---|---|
+| "Menunggu kartu" | Reader ada, tetapi simulatornya belum menyala. Nyalakan lewat menu **Simulator** |
+| Reader Infineon tidak ada di daftar | Driver belum terpasang (langkah 2) |
+| "Kriptogram kartu salah" | Kunci di `cli-test` tidak cocok dengan simulatornya |
+| Simulator dari Java Card IDE berhenti menjawab | Jendela hitamnya terklik. Tekan Esc di jendela itu |
+
+Kartu simulator selalu kosong setiap kali dinyalakan, jadi lakukan perso dulu sebelum membaca. Panduan ini juga ada di aplikasi, di menu **Simulator > Cara memasang simulator**.
 
 ## Keamanan akses
 - PACE ECDH Generic Mapping, kurva P-256, AES-128 (OID 0.4.0.127.0.7.2.2.4.2.2). BAC dan 3DES tidak ada.

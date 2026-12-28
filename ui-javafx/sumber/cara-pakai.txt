@@ -1,0 +1,49 @@
+Aplikasi ini mengisi dan membaca paspor elektronik contoh di sebuah kartu. Kartunya bisa kartu fisik di card reader, atau simulator, yaitu kartu tiruan di dalam komputer.
+
+MENCOBA PERTAMA KALI (dengan simulator)
+
+1. Buka tab Perso. Kalau ada tombol "Buat kunci latihan", tekan tombol itu. Cukup sekali. (Kalau Anda sudah punya folder emrtd beserta kuncinya, tekan "Pilih folder emrtd..." saja.)
+2. Tekan menu Simulator di atas, lalu pilih Nyalakan simulator Infineon atau Oracle. Kalau diminta memilih folder, pilih folder emrtd. Tunggu sampai tulisan di sebelahnya menjadi "Siap".
+3. Di tab Perso, tekan Tulis ke kartu. Tunggu sampai muncul "Perso selesai".
+4. Buka tab Baca paspor, lalu tekan Baca paspor. Hasilnya "Paspor diterima".
+
+Kartu simulator kosong lagi setiap kali dinyalakan, jadi ulangi langkah 3.
+
+MEMAKAI KARTU FISIK
+
+1. Pasang card reader, lalu tempelkan atau masukkan kartu. Tunggu sampai "Siap".
+2. Untuk membaca saja: isi nomor paspor, tanggal lahir, dan tanggal berlaku, lalu tekan Baca paspor. Kunci kartu tidak diperlukan.
+3. Untuk menulis (Perso atau Pasang ke kartu): tekan "Pilih kunci kartu..." dan pilih berkas kuncinya.
+
+Yang bisa ditulisi hanya kartu Java Card kosong milik Anda sendiri. Kartu bank, kartu SIM, dan paspor asli tidak bisa.
+
+PILIH KUNCI KARTU: APA ITU?
+
+Kunci kartu seperti kata sandi untuk mengubah isi kartu.
+- Simulator: tidak perlu memilih apa pun.
+- Kartu fisik: kuncinya didapat dari penjual kartu. Buat berkas di Notepad berisi tiga baris ini, lalu simpan dengan nama yang berakhiran .properties:
+
+   A000000151000000_scp03enc_01=KUNCI_ENC
+   A000000151000000_scp03mac_01=KUNCI_MAC
+   A000000151000000_scp03dek_01=KUNCI_DEK
+
+  Kalau penjual hanya memberi satu kunci, isikan kunci yang sama di ketiga baris.
+- Jangan mencoba-coba kunci pada kartu fisik. Salah berulang kali bisa membuat kartu terkunci selamanya.
+
+MENAMBAH APPLET LAIN
+
+Applet adalah program kecil di dalam kartu. Berkasnya berakhiran .cap.
+1. Tekan Tambah applet... dan pilih berkas .cap.
+2. Tekan Pasang ke kartu.
+3. Kalau perlu tombol, buka "Atur nama dan tombol". Bagian ini untuk yang paham perintah kartu; boleh diabaikan.
+
+emrtd.cap tidak perlu ditambahkan, karena sudah ada di menu E-paspor. Kalau ditambahkan juga, yang terpasang hanya applet kosong; isilah lewat E-paspor > Perso.
+
+ARTI TULISAN DI LAYAR
+
+- Siap: kartu terbaca, silakan bekerja.
+- Menunggu kartu: simulator belum dinyalakan, atau kartu belum ditempelkan.
+- Belum terpasang: applet itu belum ada di kartu. Untuk E-paspor, tekan Perso > Tulis ke kartu.
+- Paspor diterima: semua pemeriksaan keaslian lulus.
+- Dilewati: pemeriksaan sidik jari tidak dilakukan karena komputer ini tidak punya kuncinya. Ini wajar di komputer lain.
+- Pilih berkas kunci kartu dulu: untuk simulator, pilih folder emrtd di tab Perso. Untuk kartu fisik, pilih berkas kunci dari penjual.

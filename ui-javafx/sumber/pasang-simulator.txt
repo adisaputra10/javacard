@@ -1,0 +1,43 @@
+Simulator dipakai kalau tidak ada card reader fisik. Pilih salah satu; tidak perlu keduanya. Keduanya berlisensi, jadi harus Anda unduh sendiri.
+
+SIMULATOR ORACLE (gratis, tanpa hak Administrator)
+
+1. Buka halaman unduhan Java Card di oracle.com, lalu unduh dua berkas versi 26:
+   - Java Card Development Kit Simulator (Windows)
+   - Java Card Development Kit Tools
+2. Ekstrak keduanya.
+3. Buka PowerShell di folder emrtd, lalu jalankan (sesuaikan letaknya):
+
+   .\pasang-simulator-oracle.ps1 -Simulator 'C:\Unduhan\java_card_devkit_simulator-...' -Tools 'C:\Unduhan\java_card_devkit_tools-...'
+
+4. Di aplikasi ini: tab Perso > Pilih folder emrtd... > pilih folder emrtd.
+5. Menu Simulator > Nyalakan simulator Oracle.
+
+Perlu Java 21: dari JAVA_HOME, atau otomatis dari Java Card IDE.
+
+SIMULATOR INFINEON (dari Infineon, perlu hak Administrator sekali)
+
+1. Dapatkan Infineon Java Card IDE 6.0 dari Infineon, lalu pasang di lokasi bawaannya:
+   C:\Program Files\Infineon Technologies
+2. Pasang driver reader virtualnya. Di folder pemasangan, cari folder:
+   eclipse\plugins\com.infineon.jcide.target.secora...\JC_Platform\Drivers\InfineonVirtualJCCAD
+   Klik kanan install.bat > Run as administrator. Jalankan sekali saja: setiap pengulangan menambah satu reader lagi.
+3. Periksa: di Device Manager > Smart card readers harus ada "Infineon Virtual JC CAD Reader". Kalau belum, mulai ulang Windows.
+4. Simpan kunci kartu simulator dari dokumentasi Infineon di cli-test\infineon.properties, di sebelah folder emrtd:
+
+   A000000151000000_scp03enc_01=KUNCI_ENC
+   A000000151000000_scp03mac_01=KUNCI_MAC
+   A000000151000000_scp03dek_01=KUNCI_DEK
+
+5. Menu Simulator > Nyalakan simulator Infineon. Java Card IDE tidak perlu dibuka.
+
+SETELAH SIMULATOR MENYALA
+
+Kartunya selalu kosong. Tekan Perso > Tulis ke kartu dulu, baru Baca paspor.
+
+KALAU TIDAK BERHASIL
+
+- "Menunggu kartu": reader ada, tetapi simulatornya belum menyala. Pakai menu Simulator.
+- Reader Infineon tidak ada di daftar: driver pada langkah 2 belum terpasang.
+- "Kriptogram kartu salah": kunci di cli-test tidak cocok dengan simulatornya.
+- Simulator yang dibuka dari Java Card IDE berhenti menjawab: jendela hitamnya terklik. Tekan Esc di jendela itu.

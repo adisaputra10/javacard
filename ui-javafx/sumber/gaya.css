@@ -1,0 +1,19 @@
+.root { -fx-font-family: "Segoe UI"; -fx-font-size: 14px; -fx-base: #f3f5f7; -fx-background: #ffffff; -fx-accent: #1f5f99; -fx-focus-color: #1f5f99; }
+.atas { -fx-padding: 12 16; -fx-alignment: center-left; -fx-border-color: transparent transparent #d3dae0 transparent; }
+.menu { -fx-padding: 12; -fx-pref-width: 180; -fx-background-color: #f3f5f7; }
+.menu .toggle-button { -fx-alignment: center-left; -fx-padding: 8 12; -fx-background-color: transparent; }
+.menu .toggle-button:hover { -fx-background-color: #e2e8ed; }
+.menu .toggle-button:selected { -fx-background-color: #d5e3f0; -fx-text-fill: #123f69; }
+.menu .label { -fx-padding: 0 0 8 12; -fx-font-size: 12px; }
+.isi { -fx-padding: 20; }
+.redup { -fx-text-fill: #55636f; }
+.utama { -fx-base: #1f5f99; -fx-text-fill: white; -fx-padding: 8 18; }
+.putusan { -fx-font-size: 22px; }
+.lulus { -fx-text-fill: #17663a; }
+.gagal { -fx-text-fill: #a12622; }
+.dilewati { -fx-text-fill: #7a5a00; }
+.mono, .mrz { -fx-font-family: "Consolas"; -fx-font-size: 13px; }
+.mrz { -fx-background-color: #f3f5f7; -fx-padding: 12; }
+.scroll-pane { -fx-background-color: transparent; -fx-background-insets: 0; -fx-padding: 0; }
+.hasil { -fx-font-size: 16px; -fx-padding: 4 8; }
+.menu .versi { -fx-padding: 4 12 10 12; -fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #1f5f99; }

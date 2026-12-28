@@ -5,6 +5,9 @@
 !/emrtd/
 !/cli-test/
 !/workspace/
+!/ui-javafx/
+!/web/
+!/installer/
 
 # Kunci, sertifikat latihan, hasil, dan foto
 /emrtd/build/
@@ -21,6 +24,18 @@ cadangan-*.json
 
 # Memuat rincian dari dokumen rahasia Infineon
 /emrtd/uji-infineon.ps1
+
+# Aplikasi UI: hasil build dan pustaka unduhan
+/ui-javafx/build/
+/ui-javafx/hasil/
+/ui-javafx/lib/
+/ui-javafx/contoh/build/
+/ui-javafx/contoh/*.cap
+/installer/alat/
+/installer/data/
+/installer/hasil/
+/installer/kerja/
+/installer/rust.wxs
 
 # cli-test: hanya contoh pengaturan (sisanya milik Oracle atau berisi kunci)
 /cli-test/*
