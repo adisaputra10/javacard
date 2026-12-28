@@ -14,6 +14,7 @@ dan belum bersertifikat Common Criteria.
 4. [Sequence diagram](#4-sequence-diagram)
 5. [Test case](#5-test-case)
 6. [Cara menjalankan](#6-cara-menjalankan)
+7. [Gambar PNG](#7-gambar-png)
 
 ---
 
@@ -529,3 +530,30 @@ Catatan:
 - Kunci simulator Infineon ada di `cli-test\infineon.properties` (tidak ikut git).
 - `uji-infineon.ps1` dan folder `data\kunci`, `data\pki`, `data\pki-eac` tidak ikut git.
 - Setelah kode diubah: `.\build.ps1`.
+
+---
+
+## 7. Gambar PNG
+
+Semua diagram Mermaid di atas juga tersedia sebagai PNG (resolusi 2x, latar putih) di folder [diagram/](diagram/),
+untuk dokumen atau presentasi yang tidak mendukung Mermaid.
+
+| Bagian | Gambar |
+|---|---|
+| 1.1 Konteks sistem | [01-konteks-sistem.png](diagram/01-konteks-sistem.png) |
+| 1.2 Lapisan | [02-lapisan.png](diagram/02-lapisan.png) |
+| 2.1 Struktur kode | [03-struktur-kode.png](diagram/03-struktur-kode.png) |
+| 2.2 Build | [04-build.png](diagram/04-build.png) |
+| 2.5 Mesin status | [05-mesin-status.png](diagram/05-mesin-status.png) |
+| 2.6 Manajemen kunci | [06-manajemen-kunci.png](diagram/06-manajemen-kunci.png) |
+| 3.1 Flow keseluruhan | [07-flow-keseluruhan.png](diagram/07-flow-keseluruhan.png) |
+| 3.2 Flow perso | [08-flow-perso.png](diagram/08-flow-perso.png) |
+| 3.3 Flow tap | [09-flow-tap.png](diagram/09-flow-tap.png) |
+| 4.1 Sequence build sampai load | [10-seq-build-load.png](diagram/10-seq-build-load.png) |
+| 4.2 Sequence perso | [11-seq-perso.png](diagram/11-seq-perso.png) |
+| 4.3 Sequence PACE | [12-seq-pace.png](diagram/12-seq-pace.png) |
+| 4.4 Sequence CA dan TA | [13-seq-ca-ta.png](diagram/13-seq-ca-ta.png) |
+| 4.5 Sequence AA dan PA | [14-seq-aa-pa.png](diagram/14-seq-aa-pa.png) |
+
+Membuat ulang setelah diagram diubah: `npm i @mermaid-js/mermaid-cli`, ambil tiap blok `mermaid`,
+lalu `mmdc -i blok.mmd -o gambar.png -s 2 -b white`.
