@@ -1,0 +1,13 @@
+nama=Kalkulator
+
+[Tambah]
+kepala=80100000
+data={Bilangan 1:angka2}{Bilangan 2:angka2}
+le=2
+balasan=angka-bertanda
+
+[Kurang]
+kepala=80200000
+data={Dari:angka2}{Dikurangi:angka2}
+le=2
+balasan=angka-bertanda

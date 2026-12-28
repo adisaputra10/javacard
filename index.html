@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kartu Applet: isi dan baca paspor elektronik contoh</title>
+<meta name="description" content="Aplikasi Windows untuk belajar cara kerja paspor elektronik. Unduh, pasang, dan coba dengan simulator atau card reader.">
+<style>
+:root{--tinta:#17242f;--redup:#526270;--garis:#d3dce3;--kertas:#fff;--lapis:#f1f5f8;--biru:#1a5a94;--biru-tua:#124470;--awas:#7a4b00;--awas-lapis:#fdf4e1}
+@media (prefers-color-scheme:dark){:root{--tinta:#e6edf2;--redup:#a3b2be;--garis:#324351;--kertas:#111a21;--lapis:#19252e;--biru:#7db8ea;--biru-tua:#a5cff3;--awas:#f0c878;--awas-lapis:#2d2413}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--kertas);color:var(--tinta);font:17px/1.65 "Segoe UI",system-ui,-apple-system,sans-serif}
+.wadah{max-width:1040px;margin:0 auto;padding:0 20px}
+a{color:var(--biru)}
+a:focus-visible,summary:focus-visible{outline:3px solid var(--biru);outline-offset:3px;border-radius:3px}
+nav{position:sticky;top:0;background:var(--kertas);border-bottom:1px solid var(--garis);z-index:1}
+nav .wadah{display:flex;gap:4px 22px;align-items:center;flex-wrap:wrap;padding-top:12px;padding-bottom:12px}
+nav b{margin-right:auto}
+nav a{color:var(--tinta);text-decoration:none;font-size:15px}
+nav a:hover{text-decoration:underline}
+header{padding:56px 0 48px}
+header .wadah{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:44px;align-items:center}
+h1{font-size:clamp(30px,4.4vw,44px);line-height:1.14;margin:0 0 16px;letter-spacing:-.015em;text-wrap:balance}
+h2{font-size:clamp(24px,3vw,31px);line-height:1.25;margin:0 0 10px;letter-spacing:-.01em}
+h3{font-size:19px;margin:0 0 6px}
+p{margin:0 0 14px}
+.awal{font-size:19px;color:var(--redup)}
+.tombol{display:inline-block;background:#1a5a94;color:#fff;text-decoration:none;font-weight:600;padding:13px 24px;border-radius:6px}
+.tombol:hover{background:#124470}
+.kecil{font-size:14.5px;color:var(--redup)}
+section{padding:52px 0;border-top:1px solid var(--garis)}
+.pengantar{max-width:68ch;color:var(--redup)}
+figure{margin:0}
+img{display:block;width:100%;height:auto;border:1px solid var(--garis);border-radius:6px;background:#fff}
+figcaption{font-size:14.5px;color:var(--redup);margin-top:8px}
+ol.langkah{list-style:none;counter-reset:n;margin:30px 0 0;padding:0}
+ol.langkah>li{counter-increment:n;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:20px 40px;padding:26px 0;align-items:start}
+ol.langkah>li+li{border-top:1px solid var(--garis)}
+ol.langkah>li.lebar{grid-template-columns:1fr}
+ol.langkah h3::before{content:counter(n) ". ";color:var(--biru)}
+.teks{max-width:66ch}
+.kecil-gambar{max-width:470px}
+pre{background:var(--lapis);border:1px solid var(--garis);border-radius:6px;padding:14px 16px;overflow-x:auto;font:14.5px/1.55 Consolas,ui-monospace,monospace;margin:0 0 14px}
+code{font-family:Consolas,ui-monospace,monospace;font-size:.93em;overflow-wrap:anywhere}
+pre code{overflow-wrap:normal;font-size:1em}
+.catatan{background:var(--awas-lapis);border:1px solid var(--garis);border-radius:6px;padding:14px 18px;margin:16px 0}
+.catatan strong{color:var(--awas)}
+.catatan p:last-child{margin:0}
+.tabel{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:480px}
+th,td{text-align:left;vertical-align:top;padding:11px 14px 11px 0;border-bottom:1px solid var(--garis)}
+th{font-size:15px;color:var(--redup);font-weight:600}
+.dua{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px;margin-top:26px}
+ul,.dua ol{padding-left:22px;margin:0 0 14px}
+li{margin-bottom:5px}
+footer{border-top:1px solid var(--garis);padding:30px 0 44px;color:var(--redup);font-size:15px}
+@media (max-width:760px){header{padding:34px 0}header .wadah,ol.langkah>li,.dua{grid-template-columns:minmax(0,1fr)}nav{position:static}html{scroll-padding-top:12px}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<nav aria-label="Isi halaman"><div class="wadah">
+  <b>Kartu Applet</b><a href="#unduh">Unduh</a><a href="#pasang">Pasang</a><a href="#simulator">Simulator</a><a href="#pakai">Cara pakai</a><a href="#kartu">Kartu fisik</a><a href="#masalah">Kalau bermasalah</a>
+</div></nav>
+
+<header><div class="wadah">
+  <div>
+    <h1>Isi dan baca paspor elektronik contoh di laptop Anda</h1>
+    <p class="awal">Aplikasi Windows untuk belajar cara kerja chip di dalam paspor. Pakai simulator, atau card reader dengan kartu kosong milik sendiri.</p>
+    <p><a class="tombol" href="unduh/Kartu-Applet-JavaFX-1.0.8.msi">Unduh untuk Windows</a></p>
+    <p class="kecil">Versi 1.0.8, 31 MB. Windows 10 atau 11, 64-bit. Java tidak perlu dipasang.</p>
+  </div>
+  <figure><img src="gambar/baca.png" width="1227" height="989" alt="Aplikasi menampilkan Paspor diterima, beserta foto siluet, data diri, dan delapan pemeriksaan yang lulus"></figure>
+</div></header>
+
+<main>
+<section id="unduh"><div class="wadah">
+  <h2>Unduh</h2>
+  <p class="pengantar">Satu berkas pemasang berisi semuanya, termasuk contoh data paspor.</p>
+  <p><a class="tombol" href="unduh/Kartu-Applet-JavaFX-1.0.8.msi">Kartu-Applet-JavaFX-1.0.8.msi</a></p>
+  <p class="kecil">Untuk memastikan berkasnya utuh, bandingkan SHA-256 ini dengan hasil <code>Get-FileHash</code> di PowerShell:<br><code>A6637437F63132667401A3C1D710E764C57891A0296D44ED5A1C4801CF71217B</code></p>
+  <div class="catatan"><p><strong>Hanya untuk latihan.</strong> Data di dalamnya spesimen, bukan dokumen perjalanan. Aplikasi ini tidak bersertifikat dan belum pernah diuji dengan kartu fisik.</p></div>
+</div></section>
+
+<section id="pasang"><div class="wadah">
+  <h2>Pasang di laptop</h2>
+  <p class="pengantar">Selesai dalam kurang dari satu menit, dan tidak memerlukan hak Administrator.</p>
+  <ol class="langkah">
+    <li><div class="teks"><h3>Buka berkas yang diunduh</h3>
+      <p>Klik dua kali berkas <code>.msi</code> di folder Downloads.</p>
+      <p>Kalau muncul "Windows protected your PC", itu karena pemasang ini belum ditandatangani secara digital. Cocokkan dulu SHA-256 di atas. Kalau sama, pilih <b>More info</b>, lalu <b>Run anyway</b>.</p></div>
+      <figure class="kecil-gambar"><img src="gambar/pasang.png" width="622" height="485" alt="Jendela pertama pemasang Kartu Applet JavaFX dengan tombol Next"></figure></li>
+    <li class="lebar"><div class="teks"><h3>Tekan Next sampai selesai</h3>
+      <p>Folder pemasangannya boleh dibiarkan seperti usulan. Setelah selesai, tekan <b>Finish</b>.</p></div></li>
+    <li class="lebar"><div class="teks"><h3>Buka aplikasinya</h3>
+      <p>Cari <b>Kartu Applet JavaFX</b> di Start Menu atau di desktop. Pembukaan pertama bisa memakan waktu beberapa detik.</p>
+      <p>Untuk menghapusnya, buka <b>Settings &gt; Apps &gt; Installed apps</b>.</p></div></li>
+  </ol>
+</div></section>
+
+<section id="simulator"><div class="wadah">
+  <h2>Siapkan simulator</h2>
+  <p class="pengantar">Simulator adalah kartu tiruan di dalam komputer. Lewati bagian ini kalau Anda memakai card reader. Simulator harus diunduh sendiri karena berlisensi; cukup pilih salah satu.</p>
+  <div class="dua">
+    <div>
+      <h3>Oracle, bebas diunduh</h3>
+      <ol>
+        <li>Dari <a href="https://www.oracle.com/java/technologies/javacard-downloads.html">halaman Java Card Oracle</a>, unduh <b>Java Card Development Kit Simulator</b> (Windows) dan <b>Tools</b>, versi 26. Ekstrak keduanya.</li>
+        <li>Pasang <a href="https://adoptium.net/temurin/releases/?version=21">Java 21</a>. Saat memasang, aktifkan pilihan <b>Set JAVA_HOME</b>.</li>
+        <li>Unduh <a href="https://github.com/adisaputra10/javacard/archive/refs/heads/main.zip">folder proyek ini</a>, lalu ekstrak.</li>
+        <li>Buka folder <code>emrtd</code> di dalamnya. Klik kanan di tempat kosong, pilih <b>Open in Terminal</b>, lalu jalankan perintah ini dengan letak kedua folder dari langkah 1:</li>
+      </ol>
+      <pre><code>powershell -ExecutionPolicy Bypass -File .\pasang-simulator-oracle.ps1 -Simulator "C:\Unduhan\java_card_devkit_simulator-..." -Tools "C:\Unduhan\java_card_devkit_tools-..."</code></pre>
+    </div>
+    <div>
+      <h3>Infineon, bagi yang punya aksesnya</h3>
+      <ol>
+        <li>Pasang <b>Infineon Java Card IDE 6.0</b> di lokasi bawaannya.</li>
+        <li>Di folder pemasangannya, cari <code>InfineonVirtualJCCAD</code>. Klik kanan <code>install.bat</code>, lalu <b>Run as administrator</b>. Jalankan sekali saja.</li>
+        <li>Simpan kunci kartu simulator dari dokumentasi Infineon di <code>cli-test\infineon.properties</code>, di sebelah folder <code>emrtd</code>.</li>
+      </ol>
+      <p>Bentuk berkas kuncinya ada di <a href="https://github.com/adisaputra10/javacard/blob/main/emrtd/README.md#memasang-simulator">petunjuk lengkap</a>.</p>
+    </div>
+  </div>
+</div></section>
+
+<section id="pakai"><div class="wadah">
+  <h2>Cara pakai</h2>
+  <p class="pengantar">Dari kartu kosong sampai paspor terbaca. Data contohnya sudah terisi, jadi Anda tinggal menekan tombol.</p>
+  <ol class="langkah">
+    <li><div class="teks"><h3>Buat kunci latihan</h3>
+      <p>Buka tab <b>Perso</b>, lalu tekan <b>Buat kunci latihan</b>. Cukup sekali. Kunci ini menandatangani paspor contoh dan hanya berlaku di komputer Anda.</p></div>
+      <figure><img loading="lazy" src="gambar/kunci.png" width="1227" height="989" alt="Tab Perso dengan tombol Buat kunci latihan dan Pilih folder emrtd"></figure></li>
+    <li><div class="teks"><h3>Nyalakan simulator</h3>
+      <p>Tekan menu <b>Simulator</b>, lalu pilih simulator yang Anda pasang. Kalau diminta memilih folder, pilih folder <code>emrtd</code>.</p>
+      <p>Tunggu sampai tulisan di kanan atas menjadi <b>Siap</b>. Dengan card reader, cukup tempelkan kartunya.</p></div>
+      <figure><img loading="lazy" src="gambar/simulator.png" width="1227" height="989" alt="Menu Simulator terbuka dengan pilihan simulator Infineon dan Oracle"></figure></li>
+    <li><div class="teks"><h3>Tulis paspor ke kartu</h3>
+      <p>Di tab <b>Perso</b>, tekan <b>Tulis ke kartu</b>. Tunggu sampai muncul "Perso selesai". Nama, tanggal, dan fotonya boleh Anda ganti dulu.</p>
+      <p><b>Pilih kunci kartu</b> tidak perlu ditekan kalau memakai simulator.</p></div>
+      <figure><img loading="lazy" src="gambar/perso.png" width="1227" height="989" alt="Tab Perso berisi data paspor contoh dengan pesan Perso selesai"></figure></li>
+    <li><div class="teks"><h3>Baca paspornya</h3>
+      <p>Buka tab <b>Baca paspor</b>, lalu tekan <b>Baca paspor</b>. Hasil <b>Paspor diterima</b> berarti semua pemeriksaan keaslian lulus.</p>
+      <p>Kartu simulator kosong lagi setiap kali dinyalakan, jadi ulangi langkah 3 sebelum membaca.</p></div>
+      <figure><img loading="lazy" src="gambar/baca.png" width="1227" height="989" alt="Hasil baca bertuliskan Paspor diterima"></figure></li>
+    <li><div class="teks"><h3>Tambahkan applet lain (tidak wajib)</h3>
+      <p>Applet adalah program kecil di dalam kartu. Tekan <b>Tambah applet...</b>, pilih berkas <code>.cap</code>, lalu <b>Pasang ke kartu</b>.</p>
+      <p>Untuk mencoba, unduh <a href="unduh/kalkulator.cap" download>kalkulator.cap</a> dan <a href="unduh/kalkulator.txt" download>kalkulator.txt</a> ke folder yang sama, lalu pilih <code>kalkulator.cap</code>.</p></div>
+      <figure><img loading="lazy" src="gambar/applet.png" width="1227" height="989" alt="Applet kalkulator dengan tombol Tambah dan Kurang"></figure></li>
+  </ol>
+</div></section>
+
+<section id="kartu"><div class="wadah">
+  <h2>Memakai kartu fisik</h2>
+  <p class="pengantar">Anda memerlukan card reader dan kartu Java Card kosong milik sendiri. Kartu bank, kartu SIM, dan paspor asli tidak bisa ditulisi.</p>
+  <div class="dua">
+    <div class="teks"><h3>Pilih kunci kartu</h3>
+      <p>Kunci kartu seperti kata sandi untuk mengubah isi kartu, dan didapat dari penjual kartu. Tulis di Notepad, lalu simpan dengan nama yang berakhiran <code>.properties</code>:</p>
+      <pre><code>A000000151000000_scp03enc_01=KUNCI_ENC
+A000000151000000_scp03mac_01=KUNCI_MAC
+A000000151000000_scp03dek_01=KUNCI_DEK</code></pre>
+      <p>Di aplikasi, tekan <b>Pilih kunci kartu...</b> dan pilih berkas itu. Setelah itu, <b>Tulis ke kartu</b> dan <b>Pasang ke kartu</b> bisa dipakai.</p></div>
+    <div><div class="catatan"><p><strong>Jangan mencoba-coba kunci.</strong> Salah berulang kali bisa membuat kartu terkunci selamanya.</p></div>
+      <div class="catatan"><p><strong>Perso mengganti kunci kartu secara permanen</strong> dengan kunci dari komputer Anda. Kalau komputer atau akun Windows itu hilang, kartunya tidak bisa diubah lagi.</p></div>
+      <p>Untuk sekadar membaca paspor contoh, kunci kartu tidak diperlukan.</p></div>
+  </div>
+</div></section>
+
+<section id="masalah"><div class="wadah">
+  <h2>Kalau bermasalah</h2>
+  <div class="tabel"><table>
+    <thead><tr><th scope="col">Yang terlihat</th><th scope="col">Yang dilakukan</th></tr></thead>
+    <tbody>
+      <tr><td>Menunggu kartu</td><td>Nyalakan simulator lewat menu <b>Simulator</b>, atau tempelkan kartu. <b>Segarkan</b> tidak menyalakan simulator.</td></tr>
+      <tr><td>Belum terpasang, di bawah E-paspor</td><td>Kartunya masih kosong. Tekan <b>Perso &gt; Tulis ke kartu</b>.</td></tr>
+      <tr><td>Pilih berkas kunci kartu dulu</td><td>Simulator: tekan <b>Pilih folder emrtd...</b> di tab Perso. Kartu fisik: pilih berkas kunci dari penjual.</td></tr>
+      <tr><td>Kriptogram kartu salah</td><td>Kunci kartunya tidak cocok. Pada kartu fisik, berhenti mencoba dan tanyakan ke penjual.</td></tr>
+      <tr><td>Simulator Oracle tidak ditemukan</td><td>Selesaikan bagian <a href="#simulator">Siapkan simulator</a>, lalu pilih folder <code>emrtd</code> yang sama.</td></tr>
+    </tbody>
+  </table></div>
+  <p style="margin-top:20px">Di dalam aplikasi, petunjuk ringkasnya ada di tombol <b>Cara pakai</b>.</p>
+</div></section>
+</main>
+
+<footer><div class="wadah">Proyek latihan Java Card. Kode sumber dan penjelasan teknis ada di <a href="https://github.com/adisaputra10/javacard">GitHub</a>.</div></footer>
+</body>
+</html>
