@@ -10,6 +10,8 @@ Alur: **ambil alih kunci kartu**, **perso** (pasang applet, isi data, kunci), la
 | `.\cadangan-kunci.ps1 -Buat` | Cadangan kunci induk berkata sandi (`-Pulihkan` untuk mengembalikan) |
 | `.\build.ps1` | Bangun ulang setelah kode diubah |
 
+Arsitektur lengkap (high level, low level, flow, sequence diagram, test case): [ARSITEKTUR.md](ARSITEKTUR.md).
+
 ## Keamanan akses
 - PACE ECDH Generic Mapping, kurva P-256, AES-128 (OID 0.4.0.127.0.7.2.2.4.2.2). BAC dan 3DES tidak ada.
 - Password PACE: MRZ, atau CAN 6 angka. Setelah 10 kali CAN salah berturut-turut, CAN ditangguhkan sampai PACE dengan MRZ berhasil.

@@ -5,11 +5,11 @@ $berkasInduk = "$PSScriptRoot\data\kunci\induk.dpapi"
 Add-Type -AssemblyName System.Security
 if (-not (Test-Path $berkasInduk)) {
   $null = New-Item -ItemType Directory -Force (Split-Path $berkasInduk)
-  $acak = [Security.Cryptography.RandomNumberGenerator]::GetBytes(32)
+  $acak = $($b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); ,$b)
   [IO.File]::WriteAllBytes($berkasInduk, [Security.Cryptography.ProtectedData]::Protect($acak, $null, 'CurrentUser'))
-  [Array]::Clear($acak)
+  [Array]::Clear($acak,0,$acak.Length)
   "Kunci induk baru dibuat: $berkasInduk"
 }
 $polosInduk = [Security.Cryptography.ProtectedData]::Unprotect([IO.File]::ReadAllBytes($berkasInduk), $null, 'CurrentUser')
-$env:EMRTD_MASTER = [Convert]::ToHexString($polosInduk)
-[Array]::Clear($polosInduk)
+$env:EMRTD_MASTER = (-join ($polosInduk | ForEach-Object { $_.ToString("X2") }))
+[Array]::Clear($polosInduk,0,$polosInduk.Length)

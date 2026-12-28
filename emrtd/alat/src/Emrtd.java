@@ -150,6 +150,15 @@ public final class Emrtd {
             System.out.println("[2] Paspor lama ditemukan di kartu, dihapus dulu");
             new Script().add(ams.openSession(ISD).uninstall(INST).unload(PKG).close()).exec(ch);
         }
+        else {
+            // Sisa muat sebelumnya (paket ada tapi instance tidak) bisa menolak INSTALL [for load] dengan 6985.
+            try {
+                new Script().add(ams.openSession(ISD).unload(PKG).close()).exec(ch);
+                System.out.println("[2] Sisa paket lama di kartu dibersihkan");
+            } catch (Exception e) {
+                // tidak ada paket lama: lanjut
+            }
+        }
         System.out.println("[2] Pasang applet eMRTD (SCP03, kunci sendiri), terpilih otomatis saat tap");
         new Script().add(ams.openSession(ISD).load(PKG, file.getBytes()).close()).exec(ch);
         // INSTALL [for install and make selectable] dengan hak Default Selected (0x04).
