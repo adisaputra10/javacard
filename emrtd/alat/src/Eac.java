@@ -114,9 +114,9 @@ final class Eac {
         return Der.cat(body, Der.tlv(0x5F37, issuer.sign(body)));
     }
 
-    /** Data perso titik kepercayaan: panjang nama | nama | kunci publik | tanggal. */
+    /** Data perso titik kepercayaan: panjang nama | nama | kunci publik | tanggal | tanggal akhir CVCA (3 tahun). */
     static byte[] trustPoint(Holder cvca, LocalDate today) {
-        return Der.cat(new byte[] {(byte) cvca.name.length()}, ascii(cvca.name), cvca.pub, date(today));
+        return Der.cat(new byte[] {(byte) cvca.name.length()}, ascii(cvca.name), cvca.pub, date(today), date(today.plusYears(3)));
     }
 
     /** EF.CVCA: nama CVCA yang dipercaya chip, dipadatkan nol sampai 36 byte. */

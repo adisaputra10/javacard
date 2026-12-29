@@ -67,7 +67,9 @@ Kartu simulator selalu kosong setiap kali dinyalakan, jadi lakukan perso dulu se
 - Chip Authentication: ECDH P-256, AES-128. Kunci privatnya dibuat di chip; kunci publiknya di DG14.
 - Terminal Authentication: rantai sertifikat CVCA > DV > alat pembaca (IS), ECDSA P-256 SHA-256. Kuncinya di `data\pki-eac`, terenkripsi.
 - DG3 hanya terbuka untuk alat pembaca bersertifikat yang punya hak DG3. Isinya pola buatan, bukan sidik jari orang.
-- Belum ada: pergantian CVCA (link certificate), DG4 (iris), dan pencabutan alat pembaca (sesuai standar, dibatasi lewat masa berlaku singkat).
+- Pergantian CVCA lewat sertifikat link: hanya CVCA yang sedang berlaku yang boleh menunjuk penggantinya. CVCA sebelumnya masih bisa mengesahkan DV sampai kedaluwarsa. EF.CVCA memuat nama yang baru lalu yang lama.
+- Tanggal kartu maju mengikuti sertifikat CVCA, DV, dan alat pembaca dari DV domestik. Hak akses hilang kalau aplikasi dipilih ulang.
+- Belum ada: sertifikat link yang memuat parameter kurva (terlalu panjang untuk APDU pendek) atau mengganti algoritma, DG4 (iris), dan pencabutan alat pembaca (sesuai standar, dibatasi lewat masa berlaku singkat).
 
 ## Kunci dipegang sendiri
 - Kunci induk 32 byte dibuat acak di PC ini: `data\kunci\induk.dpapi`, dibungkus DPAPI Windows (hanya akun Windows ini di PC ini).
@@ -90,7 +92,7 @@ EF.CardAccess (011C, dibaca sebelum PACE), EF.COM (011E), DG1 (0101), DG2 (0102)
 | `80 D6 offset` + data | Tulis file yang baru dibuat |
 | `80 DA 00 01` + 24 byte | Password PACE dari MRZ |
 | `80 DA 00 02` + 6 angka | Password PACE dari CAN |
-| `80 DA 00 03` + nama, kunci, tanggal | Titik kepercayaan CVCA |
+| `80 DA 00 03` + nama, kunci, tanggal, tanggal akhir (opsional) | Titik kepercayaan CVCA |
 | `80 DA 00 FF` | Kunci permanen ke tahap operasi |
 
 ## Batasan

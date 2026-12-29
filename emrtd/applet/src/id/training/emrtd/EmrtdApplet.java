@@ -86,17 +86,19 @@ public class EmrtdApplet extends Applet {
     private static final byte C_PWD = 2;
     private static final byte C_APP = 3;    // 1 = aplikasi eMRTD terpilih di dalam kanal
     private static final byte C_CA = 4;     // 1 = CA dipilih, 2 = CA selesai
-    private static final byte C_DST = 5;    // pemverifikasi sertifikat: 1 = CVCA, 2 = sertifikat terakhir
+    private static final byte C_DST = 5;    // pemverifikasi sertifikat: 1 = CVCA slot 0, 2 = sertifikat terakhir, 3 = CVCA slot 1
     private static final byte C_CHAIN = 6;  // sertifikat terakhir: 1 = DV, 2 = alat pembaca (IS)
     private static final byte C_RIGHTS = 7; // hak akses hasil irisan rantai sertifikat
     private static final byte C_TA = 8;     // 1 = kunci IS dipilih, 2 = tantangan sudah dikirim
     private static final byte C_GRANT = 9;  // hak akses yang sudah dibuktikan
     private static final byte C_SWAP = 10;  // 1 = ganti kunci sesi setelah balasan ini
     private static final byte C_NAME = 11;  // panjang nama pemegang sertifikat terakhir
-    private static final short CURSOR_LEN = 12;
+    private static final byte C_DOMESTIC = 12; // 1 = DV terakhir domestik, jadi tanggal sertifikat IS-nya dipercaya
+    private static final short CURSOR_LEN = 13;
 
     private static final byte RIGHT_DG3 = 1;
     private static final byte NAME_MAX = 16;
+    private static final byte SLOT_NAME = NAME_MAX + 1;
 
     private static final byte PWD_MRZ = 1;
     private static final byte PWD_CAN = 2;
@@ -158,8 +160,14 @@ public class EmrtdApplet extends Applet {
     private final AESKey pwCan;
     private KeyPair aaKey;
     private KeyPair caKey;
-    private final ECPublicKey cvcaKey;
-    private final byte[] cvcaName; // [0] = panjang
+    /**
+     * Dua titik kepercayaan CVCA: yang berlaku (cvcaSlot) dan yang sebelumnya. Slot kosong berpanjang nama 0.
+     * Per slot, cvcaName berisi panjang | nama, dan cvcaExpiry berisi tanggal akhir.
+     */
+    private final ECPublicKey[] cvcaKey;
+    private final byte[] cvcaName;
+    private final byte[] cvcaExpiry;
+    private byte cvcaSlot;
     private final byte[] today;    // tanggal terakhir yang diketahui chip, YYMMDD satu angka per byte
     private final ECPublicKey certKey;
 
@@ -202,11 +210,15 @@ public class EmrtdApplet extends Applet {
         ephPriv = (ECPrivateKey) KeyBuilder.buildKey(KeyBuilder.TYPE_EC_FP_PRIVATE_TRANSIENT_DESELECT,
                 KeyBuilder.LENGTH_EC_FP_256, false);
         eph = new KeyPair(ephPub, ephPriv);
-        cvcaKey = (ECPublicKey) KeyBuilder.buildKey(KeyBuilder.TYPE_EC_FP_PUBLIC, KeyBuilder.LENGTH_EC_FP_256, false);
+        cvcaKey = new ECPublicKey[2];
+        for (short i = 0; i < 2; i++) {
+            cvcaKey[i] = (ECPublicKey) KeyBuilder.buildKey(KeyBuilder.TYPE_EC_FP_PUBLIC, KeyBuilder.LENGTH_EC_FP_256, false);
+            setCurve(cvcaKey[i]);
+        }
         certKey = (ECPublicKey) KeyBuilder.buildKey(KeyBuilder.TYPE_EC_FP_PUBLIC, KeyBuilder.LENGTH_EC_FP_256, false);
-        setCurve(cvcaKey);
         setCurve(certKey);
-        cvcaName = new byte[(short) (NAME_MAX + 1)];
+        cvcaName = new byte[(short) (2 * SLOT_NAME)];
+        cvcaExpiry = new byte[12];
         today = new byte[6];
         certName = JCSystem.makeTransientByteArray(NAME_MAX, JCSystem.CLEAR_ON_DESELECT);
         taData = JCSystem.makeTransientByteArray((short) 72, JCSystem.CLEAR_ON_DESELECT);
@@ -356,17 +368,47 @@ public class EmrtdApplet extends Applet {
         Util.arrayCopyNonAtomic(b, ISO7816.OFFSET_CDATA, data, off, len);
     }
 
-    /** Data: panjang nama | nama CVCA | titik publik (65) | tanggal YYMMDD (6 byte). */
+    /**
+     * Data: panjang nama | nama CVCA | titik publik (65) | tanggal sekarang YYMMDD (6 byte) | tanggal akhir CVCA (6 byte, opsional).
+     * Tanpa tanggal akhir, CVCA ini berlaku terus.
+     */
     private void putCvca(byte[] b, short len) {
         short p = ISO7816.OFFSET_CDATA;
         byte n = b[p];
-        if (n <= 0 || n > NAME_MAX || len != (short) (1 + n + 65 + 6)) {
+        short sisa = (short) (len - n - 1 - 65);
+        if (n <= 0 || n > NAME_MAX || sisa != 6 && sisa != 12) {
             ISOException.throwIt(ISO7816.SW_WRONG_DATA);
         }
+        short key = (short) (p + n + 1);
+        short date = (short) (key + 65);
+        checkDate(b, date);
+        if (sisa == 12) {
+            checkDate(b, (short) (date + 6));
+            Util.arrayCopy(b, (short) (date + 6), cvcaExpiry, (short) 0, (short) 6);
+        } else {
+            Util.arrayFillNonAtomic(cvcaExpiry, (short) 0, (short) 6, (byte) 9);
+        }
+        cvcaKey[0].setW(b, key, (short) 65);
         Util.arrayCopy(b, p, cvcaName, (short) 0, (short) (n + 1));
-        p += (short) (n + 1);
-        cvcaKey.setW(b, p, (short) 65);
-        Util.arrayCopy(b, (short) (p + 65), today, (short) 0, (short) 6);
+        cvcaName[SLOT_NAME] = 0;
+        cvcaSlot = 0;
+        Util.arrayCopy(b, date, today, (short) 0, (short) 6);
+    }
+
+    /** Tanggal YYMMDD, satu angka per byte. */
+    private static void checkDate(byte[] b, short p) {
+        for (short i = 0; i < 6; i++) {
+            byte v = b[(short) (p + i)];
+            if (v < 0 || v > 9) {
+                ISOException.throwIt(ISO7816.SW_WRONG_DATA);
+            }
+        }
+        short m = (short) (b[(short) (p + 2)] * 10 + b[(short) (p + 3)]);
+        short d = (short) (b[(short) (p + 4)] * 10 + b[(short) (p + 5)]);
+        short max = m == 2 ? (short) 29 : m == 4 || m == 6 || m == 9 || m == 11 ? (short) 30 : (short) 31;
+        if (m < 1 || m > 12 || d < 1 || d > max) {
+            ISOException.throwIt(ISO7816.SW_WRONG_DATA);
+        }
     }
 
     /** P1 0 = Active Authentication, 1 = Chip Authentication. Kunci privat tidak pernah keluar dari chip. */
@@ -733,6 +775,11 @@ public class EmrtdApplet extends Applet {
                 }
                 cursor[C_FILE] = 0;
                 cursor[C_APP] = 1;
+                // Memilih ulang aplikasi mencabut hak akses; Terminal Authentication harus diulang.
+                cursor[C_DST] = 0;
+                cursor[C_CHAIN] = 0;
+                cursor[C_TA] = 0;
+                cursor[C_GRANT] = 0;
                 return 0;
             }
             if (b[ISO7816.OFFSET_P1] != 0x02 || b[ISO7816.OFFSET_P2] != 0x0C) {
@@ -812,8 +859,10 @@ public class EmrtdApplet extends Applet {
                 && Util.arrayCompare(b, v, certName, (short) 0, l) == 0;
         if (mode == (short) 0x81B6) {
             cursor[C_DST] = 0;
-            if (l == cvcaName[0] && Util.arrayCompare(b, v, cvcaName, (short) 1, l) == 0) {
+            if (isSlot((short) 0, b, v, l)) {
                 cursor[C_DST] = 1;
+            } else if (isSlot(SLOT_NAME, b, v, l)) {
+                cursor[C_DST] = 3;
             } else if (last && cursor[C_CHAIN] == 1) {
                 cursor[C_DST] = 2;
             } else {
@@ -859,7 +908,7 @@ public class EmrtdApplet extends Applet {
 
     /**
      * Memeriksa satu sertifikat CV (7F4E | 5F37) dengan kunci yang dipilih MSE 81B6.
-     * CVCA hanya boleh mengesahkan DV, dan DV hanya boleh mengesahkan alat pembaca (IS).
+     * CVCA hanya boleh mengesahkan DV atau CVCA penggantinya, dan DV hanya boleh mengesahkan alat pembaca (IS).
      */
     private void verifyCertificate(byte[] b, short off, short end) {
         short dst = cursor[C_DST];
@@ -902,15 +951,25 @@ public class EmrtdApplet extends Applet {
             ISOException.throwIt(ISO7816.SW_WRONG_DATA);
         }
         byte role = b[p];
+        short from = (short) (dates + 3);
+        short to = (short) (dates + 12);
+        checkDate(b, from);
+        checkDate(b, to);
 
-        boolean issuerOk = dst == 1
-                ? carLen == cvcaName[0] && Util.arrayCompare(b, car, cvcaName, (short) 1, carLen) == 0
+        boolean root = dst != 2;
+        short slot = (short) (dst == 3 ? 1 : 0);
+        boolean issuerOk = root ? isSlot((short) (slot * SLOT_NAME), b, car, carLen)
                 : carLen == cursor[C_NAME] && Util.arrayCompare(b, car, certName, (short) 0, carLen) == 0;
         byte type = (byte) (role & 0xC0);
-        boolean roleOk = dst == 1 ? type == (byte) 0x80 || type == 0x40 : type == 0;
-        boolean valid = Util.arrayCompare(b, (short) (dates + 12), today, (short) 0, (short) 6) >= 0;
+        boolean link = root && type == (byte) 0xC0;
+        boolean roleOk = root ? type != 0 : type == 0;
+        boolean valid = Util.arrayCompare(b, to, today, (short) 0, (short) 6) >= 0
+                && Util.arrayCompare(b, to, b, from, (short) 6) >= 0;
+        if (root && !link && Util.arrayCompare(cvcaExpiry, (short) (slot * 6), today, (short) 0, (short) 6) < 0) {
+            valid = false; // CVCA yang kedaluwarsa hanya boleh mengesahkan penggantinya
+        }
         short der = plainToDer(b, (short) (sig + 3));
-        ecdsa.init(dst == 1 ? cvcaKey : certKey, Signature.MODE_VERIFY);
+        ecdsa.init(root ? cvcaKey[slot] : certKey, Signature.MODE_VERIFY);
         boolean signed = ecdsa.verify(b, off, (short) (sig - off), tmp, (short) 0, der);
         if (!issuerOk || !roleOk || !valid || !signed) {
             cursor[C_CHAIN] = 0;
@@ -918,15 +977,74 @@ public class EmrtdApplet extends Applet {
         }
 
         cursor[C_CHAIN] = 0; // tetap kosong kalau setW menolak titiknya
-        certKey.setW(b, key, (short) 65);
-        Util.arrayCopyNonAtomic(b, chr, certName, (short) 0, chrLen);
-        cursor[C_NAME] = chrLen;
-        cursor[C_RIGHTS] = (short) (role & 0x03 & (dst == 1 ? 0x03 : cursor[C_RIGHTS]));
-        cursor[C_CHAIN] = (short) (dst == 1 ? 1 : 2);
-        // Tanggal chip maju mengikuti sertifikat DV yang sah.
-        if (dst == 1 && Util.arrayCompare(b, (short) (dates + 3), today, (short) 0, (short) 6) > 0) {
-            Util.arrayCopy(b, (short) (dates + 3), today, (short) 0, (short) 6);
+        if (link) {
+            replaceCvca(b, slot, key, (short) (chr - 1), to);
+        } else {
+            certKey.setW(b, key, (short) 65);
+            Util.arrayCopyNonAtomic(b, chr, certName, (short) 0, chrLen);
+            cursor[C_NAME] = chrLen;
+            cursor[C_RIGHTS] = (short) (role & 0x03 & (root ? 0x03 : cursor[C_RIGHTS]));
+            cursor[C_CHAIN] = (short) (root ? 1 : 2);
         }
+        // Tanggal chip maju mengikuti sertifikat CVCA, DV, dan IS dari DV domestik (TR-03110 bagian 3).
+        if ((root || cursor[C_DOMESTIC] == 1) && Util.arrayCompare(b, from, today, (short) 0, (short) 6) > 0) {
+            Util.arrayCopy(b, from, today, (short) 0, (short) 6);
+        }
+        if (root) {
+            cursor[C_DOMESTIC] = (short) (type == (byte) 0x80 ? 1 : 0);
+        }
+    }
+
+    /** Nama di cvcaName mulai dari at (panjang | nama) sama dengan b[off..]. */
+    private boolean isSlot(short at, byte[] b, short off, short len) {
+        return len > 0 && len == cvcaName[at] && Util.arrayCompare(b, off, cvcaName, (short) (at + 1), len) == 0;
+    }
+
+    /**
+     * Pergantian CVCA lewat sertifikat link yang tanda tangannya sudah sah. name menunjuk panjang | nama.
+     * Hanya CVCA yang sedang berlaku yang boleh menunjuk pengganti; yang lama tetap bisa mengesahkan DV sampai kedaluwarsa.
+     */
+    private void replaceCvca(byte[] b, short slot, short key, short name, short expiry) {
+        short nameLen = b[name];
+        if (isSlot((short) (cvcaSlot * SLOT_NAME), b, (short) (name + 1), nameLen)) {
+            // Sertifikat link yang sama dikirim ulang: diterima tanpa mengubah apa pun, asalkan kuncinya juga sama.
+            cvcaKey[cvcaSlot].getW(resp, (short) 0);
+            if (Util.arrayCompare(b, key, resp, (short) 0, (short) 65) != 0) {
+                ISOException.throwIt(SW_AUTH_FAILED);
+            }
+            return;
+        }
+        if (slot != cvcaSlot) {
+            ISOException.throwIt(SW_AUTH_FAILED);
+        }
+        // Slot lain dikosongkan dulu. Kalau daya putus di tengah jalan, CVCA yang berlaku tidak tersentuh.
+        short other = (short) (1 - slot);
+        short at = (short) (other * SLOT_NAME);
+        cvcaName[at] = 0;
+        cvcaKey[other].setW(b, key, (short) 65);
+        short file = findFile(FID_CVCA);
+        JCSystem.beginTransaction();
+        Util.arrayCopy(b, name, cvcaName, at, (short) (nameLen + 1));
+        Util.arrayCopy(b, expiry, cvcaExpiry, (short) (other * 6), (short) 6);
+        cvcaSlot = (byte) other;
+        if (file >= 0) { // EF.CVCA: 42 nama baru | 42 nama lama | nol
+            byte[] d = (byte[]) fileData[file];
+            short p = putName(d, (short) 0, at);
+            p = putName(d, p, (short) (slot * SLOT_NAME));
+            while (p < (short) d.length) {
+                d[p++] = 0;
+            }
+        }
+        JCSystem.commitTransaction();
+    }
+
+    private short putName(byte[] d, short p, short at) {
+        short n = (short) (cvcaName[at] + 1);
+        if ((short) (p + 1 + n) > (short) d.length) {
+            return p;
+        }
+        d[p] = 0x42;
+        return Util.arrayCopy(cvcaName, at, d, (short) (p + 1), n);
     }
 
     /** Terminal Authentication: tanda tangan alat pembaca atas identitas chip, tantangan, dan kunci CA-nya. */

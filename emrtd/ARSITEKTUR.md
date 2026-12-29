@@ -77,7 +77,7 @@ Pindah dari Perso ke Operasi hanya sekali lewat `PUT DATA P2=FF` (LOCK) dan tida
 | PACE ECDH-GM | Akses ke chip dengan MRZ atau CAN | P-256, AES-128, OID `0.4.0.127.0.7.2.2.4.2.2` |
 | Secure messaging | Melindungi semua perintah setelah PACE | AES-128, CMAC |
 | Chip Authentication (CA) | Membuktikan chip asli, kunci sesi baru | ECDH P-256, AES-128, kunci publik di DG14 |
-| Terminal Authentication (TA) | Membuktikan alat pembaca berizin | Rantai CVCA > DV > IS, ECDSA P-256 SHA-256 |
+| Terminal Authentication (TA) | Membuktikan alat pembaca berizin | Rantai CVCA > DV > IS, ECDSA P-256 SHA-256; CVCA bisa diganti lewat sertifikat link |
 | Active Authentication (AA) | Membuktikan chip bukan salinan | ECDSA P-256, kunci privat dibuat di chip |
 | Passive Authentication (PA) | Membuktikan data tidak diubah | EF.SOD ditandatangani Document Signer, rantai ke CSCA |
 
@@ -149,7 +149,7 @@ AID instance ICAO `A0000002471001` diberikan saat INSTALL.
 | DG14 | `010E` | Info keamanan, kunci publik CA | Setelah PACE |
 | DG15 | `010F` | Kunci publik AA | Setelah PACE |
 | EF.SOD | `011D` | Hash DG, tanda tangan DS | Setelah PACE |
-| EF.CVCA | `1C01` (internal) | Nama CVCA yang dipercaya | Setelah PACE |
+| EF.CVCA | `1C01` (internal) | Nama CVCA yang dipercaya: yang berlaku, lalu yang sebelumnya | Setelah PACE |
 
 Maksimum 10 file. Satu READ BINARY maksimum 223 byte supaya balasan SM muat dalam 256 byte.
 
@@ -164,7 +164,7 @@ Maksimum 10 file. Satu READ BINARY maksimum 223 byte supaya balasan SM muat dala
 | `D6` | offset | Tulis file yang baru dibuat |
 | `DA` | `00 01` | Password PACE dari MRZ (24 byte) |
 | `DA` | `00 02` | Password PACE dari CAN (6 angka) |
-| `DA` | `00 03` | Titik kepercayaan CVCA (nama, kunci publik, tanggal) |
+| `DA` | `00 03` | Titik kepercayaan CVCA (nama, kunci publik, tanggal, tanggal akhir opsional) |
 | `DA` | `00 FF` | LOCK: pindah ke tahap operasi |
 
 **Tahap operasi** (SELECT, MSE, dan GENERAL AUTHENTICATE sebelum SM; sisanya dalam SM):
@@ -210,7 +210,8 @@ Status per sesi disimpan di array transient `cursor` (12 sel, hilang saat reset 
 | `C_PWD` | Password yang dipakai (1 = MRZ, 2 = CAN) |
 | `C_APP` | 1 = aplikasi eMRTD terpilih di dalam kanal |
 | `C_CA` | 1 = CA dipilih, 2 = CA selesai |
-| `C_DST` | Pemverifikasi sertifikat: 1 = CVCA, 2 = sertifikat terakhir |
+| `C_DST` | Pemverifikasi sertifikat: 1 dan 3 = CVCA slot 0 dan 1, 2 = sertifikat terakhir |
+| `C_DOMESTIC` | 1 = DV terakhir domestik, jadi tanggal sertifikat IS-nya memajukan tanggal kartu |
 | `C_CHAIN` | Sertifikat terakhir: 1 = DV, 2 = alat pembaca (IS) |
 | `C_RIGHTS` | Hak hasil irisan rantai sertifikat |
 | `C_TA` | 1 = kunci IS dipilih, 2 = tantangan terkirim |
