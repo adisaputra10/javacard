@@ -26,7 +26,14 @@ public final class Sambungan extends CardChannel {
     public ResponseAPDU transmit(CommandAPDU c) throws CardException {
         log.accept("> " + Kripto.hex(c.getBytes()));
         long t = System.nanoTime();
-        ResponseAPDU r = ch.transmit(c);
+        ResponseAPDU r;
+        try {
+            r = ch.transmit(c);
+        } catch (CardException | RuntimeException e) {
+            // Pustaka simulator Oracle melempar NegativeArraySizeException kalau sambungannya diputus.
+            log.accept("< (tidak ada balasan: " + e + ")");
+            throw new CardException("Kartu memutus sambungan tanpa membalas. Lepas lalu pasang lagi kartunya.", e);
+        }
         log.accept("< " + Kripto.hex(r.getBytes()) + "  (" + (System.nanoTime() - t) / 1_000_000 + " ms)");
         return r;
     }

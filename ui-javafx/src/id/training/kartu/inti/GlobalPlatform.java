@@ -144,8 +144,13 @@ public final class GlobalPlatform {
 
     /** Hanya satu applet di kartu yang boleh menjadi pilihan otomatis (utama). */
     public void pasang(byte[] paket, byte[] kelas, byte[] instance, boolean utama) throws Exception {
+        pasang(paket, kelas, instance, utama, new byte[0]);
+    }
+
+    /** parameter diteruskan ke install() applet, tanpa tag C9. */
+    public void pasang(byte[] paket, byte[] kelas, byte[] instance, boolean utama, byte[] parameter) throws Exception {
         harus("INSTALL [for install]", kanalIsd().send(0xE6, 0x0C, 0, Der.cat(lv(paket), lv(kelas), lv(instance),
-                new byte[] {1, (byte) (utama ? 0x04 : 0), 2, (byte) 0xC9, 0, 0})).getSW());
+                new byte[] {1, (byte) (utama ? 0x04 : 0)}, lv(Der.tlv(0xC9, parameter)), new byte[1])).getSW());
     }
 
     private static byte[] lv(byte[] a) {

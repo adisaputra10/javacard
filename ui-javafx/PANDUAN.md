@@ -47,6 +47,27 @@ Cara membuat berkasnya:
 
 > **Jangan mencoba-coba kunci pada kartu fisik.** Salah berulang kali bisa membuat kartu terkunci selamanya. Simpan berkasnya di tempat aman dan jangan dibagikan.
 
+## Mengisi applet e-paspor THD89
+Bagian ini hanya untuk yang sudah punya folder `emrtd_applet`. Applet itu tidak ikut di aplikasi ini.
+
+1. Nyalakan simulator atau pasang kartu, lalu tunggu **Siap**.
+2. Di tab **Perso**, pada **Applet yang ditulis**, pilih **E-paspor THD89**.
+3. Kalau diminta, tekan **Pilih folder emrtd_applet...** dan pilih foldernya. Cukup sekali.
+4. Isi datanya, lalu tekan **Tulis ke kartu**. Tunggu sampai muncul "Perso selesai".
+5. Buka tab **Baca paspor**, lalu tekan **Baca paspor**. Sertifikat penerbitnya sudah dipercaya otomatis.
+
+Applet ini dan e-paspor latihan memakai AID yang sama, jadi yang satu menggantikan yang lain di kartu. Paspor THD89 tidak bisa diubah setelah ditulis; tulis ulang untuk menggantinya. Pilih hanya folder yang asalnya Anda percaya, karena aplikasi menjalankan program di dalamnya.
+
+## Membaca paspor dari penerbit lain
+Paspor contoh yang diisi oleh program lain juga bisa dibaca, asalkan memakai PACE dengan kurva P-256 atau brainpoolP256r1. Isi nomor paspor, tanggal lahir, dan tanggal berlakunya, lalu tekan **Baca paspor**.
+
+Kalau hasilnya **Paspor ditolak** dengan keterangan "penerbitnya belum dipercaya":
+1. Minta berkas sertifikat CSCA ke penerbitnya (`.cer` atau `.crt`). Ini sertifikat publik, bukan kunci.
+2. Di tab **Baca paspor**, tekan **Tambah sertifikat CSCA...** dan pilih berkas itu.
+3. Baca lagi paspornya.
+
+Tambahkan hanya sertifikat yang asalnya Anda yakini, karena semua paspor dari penerbit itu akan dianggap asli. **Hapus tambahan** membatalkannya.
+
 ## Menambah applet lain
 Applet adalah program kecil di dalam kartu. Berkasnya berakhiran `.cap`.
 
@@ -68,5 +89,7 @@ Applet adalah program kecil di dalam kartu. Berkasnya berakhiran `.cap`.
 | Menunggu kartu | Simulator belum dinyalakan, atau kartu belum ditempelkan |
 | Belum terpasang | Applet itu belum ada di kartu. Untuk E-paspor: **Perso > Tulis ke kartu** |
 | Paspor diterima | Semua pemeriksaan keaslian lulus |
+| Penerbitnya belum dipercaya | Paspornya dari penerbit lain. Tambahkan sertifikat CSCA-nya |
+| Kartu memutus sambungan | Lepas lalu pasang lagi kartunya, kemudian ulangi |
 | Dilewati | Sidik jari tidak diperiksa karena komputer ini tidak punya kuncinya. Wajar di komputer lain |
 | Pilih berkas kunci kartu dulu | Simulator: pilih folder `emrtd` di tab Perso. Kartu fisik: pilih berkas kunci dari penjual |

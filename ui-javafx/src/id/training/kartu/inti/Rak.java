@@ -47,7 +47,7 @@ public final class Rak {
     }
 
     /** Folder data aplikasi milik pengguna. */
-    static Path dasar() {
+    public static Path dasar() {
         String f = System.getProperty("kartu.dasar");
         if (f != null) {
             return Path.of(f);

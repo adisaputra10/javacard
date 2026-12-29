@@ -77,6 +77,8 @@ Contoh siap pakai: jalankan `contoh\build.ps1`, lalu tambahkan `contoh\kalkulato
 Applet dengan protokol khusus (kanal aman, sertifikat) seperti e-paspor tetap memerlukan modul Java: implementasikan `inti.ModulApplet` di `modul/<nama>` dan daftarkan di `sumber/META-INF/services`. CAP format extended belum didukung.
 
 ## Yang perlu diketahui
+- Perso THD89 (`modul/emrtd/PersoThd89.java`) memanggil `emrtd-perso.jar` dan CAP dari folder `emrtd_applet` di PC ini. Isi folder itu tidak boleh masuk ke repo. Kunci penerbit latihannya disimpan **tanpa enkripsi** di `%APPDATA%\KartuApplet\penerbit-thd89`, karena begitulah cara kerja pustakanya.
+- Yang bisa dibaca: PACE ECDH-GM AES-128 dan Chip Authentication ECDH AES-128 atau AES-256, dengan kurva P-256 atau brainpoolP256r1; SOD bertanda tangan ECDSA atau RSA dengan SHA-256. DG3 dan DG4 dari penerbit lain dilewati. BAC tidak didukung.
 - Perso butuh kunci induk (`emrtd/data/kunci`). Tanpa itu aplikasi hanya membaca, dan DG3 dilewati.
 - Passive Authentication butuh `data/pki/csca.cer`; tanpa berkas itu paspor ditolak.
 - Kartu fisik: pilih berkas kunci pabriknya sendiri. Perso menghapus paspor lama dan mengganti kunci kartu secara permanen. Belum pernah diuji dengan kartu fisik.

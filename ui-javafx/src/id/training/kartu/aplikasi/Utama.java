@@ -58,6 +58,7 @@ import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.stage.DirectoryChooser;
 import javafx.stage.FileChooser;
@@ -148,6 +149,14 @@ public final class Utama extends Application implements Konteks {
         cara.setId("caraPakai");
         cara.setOnAction(e -> panduan("Cara pakai", "/cara-pakai.txt"));
         HBox atas = new HBox(12, new Label("Pembaca"), pembaca, segar, menuSimulator(), cara, status);
+        // Pesan status yang panjang tidak boleh memotong tulisan tombol; daftar pembaca yang mengalah.
+        for (Node n : atas.getChildren()) {
+            if (n != pembaca && n != status) {
+                ((Region) n).setMinWidth(Region.USE_PREF_SIZE);
+            }
+        }
+        pembaca.setMinWidth(180);
+        status.setMinWidth(Region.USE_PREF_SIZE);
         atas.getStyleClass().add("atas");
 
         log.setId("log");
@@ -411,7 +420,7 @@ public final class Utama extends Application implements Konteks {
         } else {
             entri.values().forEach(e -> e.tanda.setText(""));
             status.setText(pilih == null ? "Pasang reader atau nyalakan Simulator" : pilih.pembaca.simulator()
-                    ? "Menunggu kartu: nyalakan lewat menu Simulator" : "Menunggu kartu: tempelkan atau masukkan kartu");
+                    ? "Menunggu kartu: nyalakan Simulator" : "Menunggu kartu: tempelkan kartu");
         }
     }
 

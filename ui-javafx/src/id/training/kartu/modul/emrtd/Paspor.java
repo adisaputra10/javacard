@@ -43,6 +43,8 @@ public final class Paspor {
     /** Nomor DG > {tag di EF.COM, file ID}. */
     private static final Map<Integer, int[]> DG = new TreeMap<>(Map.of(1, new int[] {0x61, 0x0101}, 2,
             new int[] {0x75, 0x0102}, 3, new int[] {0x63, 0x0103}, 14, new int[] {0x6E, 0x010E}, 15, new int[] {0x6F, 0x010F}));
+    /** Tag DG1 sampai DG16 di EF.COM; file ID-nya 0x0100 + nomor. */
+    private static final int[] TAG_DG = {0x61, 0x75, 0x63, 0x76, 0x65, 0x66, 0x67, 0x68, 0x69, 0x6A, 0x6B, 0x6C, 0x6D, 0x6E, 0x6F, 0x70};
     private static final int FOTO_MAKS = 15000;
 
     public enum Status { LULUS, GAGAL, DILEWATI }
@@ -51,6 +53,15 @@ public final class Paspor {
     public record Hasil(String mrz, byte[] foto, byte[] jari, Map<String, Status> periksa, String penandaTangan, long ms) {
         public boolean diterima() {
             return !periksa.containsValue(Status.GAGAL);
+        }
+    }
+
+    /** Kartu memutus sambungan karena applet-nya belum dipilih; ulangi di sambungan baru dengan pilihAid = true. */
+    public static final class PerluPilihAid extends CardException {
+        private static final long serialVersionUID = 1L;
+
+        PerluPilihAid(CardException sebab) {
+            super(sebab.getMessage(), sebab);
         }
     }
 
@@ -92,16 +103,22 @@ public final class Paspor {
      */
     public static Hasil tap(CardChannel ch, boolean pakaiCan, String sandi, Path data, Kunci induk, Consumer<String> info)
             throws Exception {
+        return tap(ch, false, pakaiCan, sandi, data, induk, info);
+    }
+
+    public static Hasil tap(CardChannel ch, boolean pilihAid, boolean pakaiCan, String sandi, Path data, Kunci induk,
+            Consumer<String> info) throws Exception {
         long t0 = System.nanoTime();
         Map<String, Status> hasil = new LinkedHashMap<>();
-        byte[] akses = cardAccess(ch);
-        if (!Arrays.equals(akses, Dokumen.cardAccess())) {
-            throw new CardException("EF.CardAccess tidak menawarkan PACE yang didukung aplikasi ini");
+        byte[] akses = cardAccess(ch, pilihAid);
+        Pace.Curve kurva = Pace.choose(akses);
+        if (kurva == null) {
+            throw new CardException("Paspor ini memakai jenis PACE yang belum didukung aplikasi ini");
         }
         info.accept("PACE");
         Pace sm;
         try {
-            sm = Pace.authenticate(ch, pakaiCan ? Pace.CAN : Pace.MRZ, sandi);
+            sm = Pace.authenticate(ch, kurva, pakaiCan ? Pace.CAN : Pace.MRZ, sandi);
         } catch (CardException e) {
             if (e.getMessage().contains("6300")) {
                 throw new CardException(pakaiCan ? "CAN salah" : "Nomor paspor, tanggal lahir, atau tanggal berlaku salah");
@@ -119,9 +136,9 @@ public final class Paspor {
         byte[] sod = baca(ch, sm, 0x011D);
         Map<Integer, byte[]> dg = new TreeMap<>();
         for (byte tag : Der.parse(com).find(0x5C).value) {
-            for (Map.Entry<Integer, int[]> e : DG.entrySet()) {
-                if (e.getValue()[0] == (tag & 0xFF) && e.getKey() != 3) { // DG3 menunggu EAC
-                    dg.put(e.getKey(), baca(ch, sm, e.getValue()[1]));
+            for (int n = 1; n <= TAG_DG.length; n++) {
+                if (TAG_DG[n - 1] == (tag & 0xFF) && n != 3 && n != 4) { // DG3 dan DG4 menunggu EAC
+                    dg.put(n, baca(ch, sm, 0x0100 + n));
                 }
             }
         }
@@ -138,7 +155,7 @@ public final class Paspor {
                 status(Dokumen.digitsValid(mrz) && (pakaiCan || Dokumen.mrzInfo(mrz).equals(sandi))));
 
         info.accept("Chip Authentication");
-        byte[] ifdX = Eac.chipAuth(ch, sm, Eac.caPoint(dg.get(14)));
+        byte[] ifdX = Eac.chipAuth(ch, sm, Eac.ChipAuth.dari(dg.get(14)));
         // Pembacaan pertama dengan kunci sesi baru: gagal kalau chip tidak memegang kunci privat pasangan DG14.
         String cvca = new String(Der.parseAll(baca(ch, sm, 0x011C)).get(0).value, StandardCharsets.US_ASCII);
         hasil.put("Chip Authentication (chip asli)", Status.LULUS);
@@ -161,17 +178,11 @@ public final class Paspor {
         info.accept("Periksa keaslian");
         String penandaTangan = "-";
         String pa = "Passive Authentication (data asli)";
-        Path csca = data.resolve("pki/csca.cer");
-        if (!Files.exists(csca)) {
-            hasil.put(pa + ": csca.cer tidak ada", Status.GAGAL);
-        } else {
-            try {
-                penandaTangan = Dokumen.passiveAuth(sod, dg, Dokumen.x509(Files.readAllBytes(csca)))
-                        .getSubjectX500Principal().getName();
-                hasil.put(pa, Status.LULUS);
-            } catch (SecurityException | java.security.cert.CertificateException e) {
-                hasil.put(pa + ": " + e.getMessage(), Status.GAGAL);
-            }
+        try {
+            penandaTangan = Csca.nama(Dokumen.passiveAuth(sod, dg, Csca.semua(data)));
+            hasil.put(pa, Status.LULUS);
+        } catch (SecurityException | java.security.cert.CertificateException e) {
+            hasil.put(pa + ": " + e.getMessage(), Status.GAGAL);
         }
         hasil.put("Protokol akses tidak diturunkan (DG14)", status(Dokumen.accessInfoSigned(akses, dg.get(14))));
         byte[] acak = new byte[8];
@@ -190,14 +201,36 @@ public final class Paspor {
         return ok ? Status.LULUS : Status.GAGAL;
     }
 
-    private static byte[] cardAccess(CardChannel ch) throws CardException {
-        if (ch.transmit(new CommandAPDU(0x00, 0xA4, 0x00, 0x0C, Kripto.hex("3F00"))).getSW() != 0x9000) {
+    /**
+     * Paspor sungguhan langsung bisa dibaca tanpa memilih AID. Applet yang tidak menjadi pilihan otomatis perlu dipilih dulu,
+     * dan sebagian applet malah memutus sambungan; keduanya ditangani di sini.
+     */
+    private static byte[] cardAccess(CardChannel ch, boolean pilihAid) throws CardException {
+        byte[] b = null;
+        if (!pilihAid) {
+            try {
+                b = bacaAkses(ch);
+            } catch (CardException e) {
+                throw new PerluPilihAid(e);
+            }
+        }
+        if (b == null && ch.transmit(new CommandAPDU(0x00, 0xA4, 0x04, 0x0C, AID)).getSW() == 0x9000) {
+            b = bacaAkses(ch);
+        }
+        if (b == null) {
             throw new CardException("Tidak ada e-paspor yang siap dibaca di kartu ini. Isi dulu lewat tab Perso.");
         }
-        harus("SELECT EF.CardAccess", ch.transmit(new CommandAPDU(0x00, 0xA4, 0x02, 0x0C, Kripto.hex("011C"))).getSW());
+        return b;
+    }
+
+    /** EF.CardAccess, atau null kalau kartu tidak punya. */
+    private static byte[] bacaAkses(CardChannel ch) throws CardException {
+        if (ch.transmit(new CommandAPDU(0x00, 0xA4, 0x00, 0x0C, Kripto.hex("3F00"))).getSW() != 0x9000
+                || ch.transmit(new CommandAPDU(0x00, 0xA4, 0x02, 0x0C, Kripto.hex("011C"))).getSW() != 0x9000) {
+            return null;
+        }
         ResponseAPDU r = ch.transmit(new CommandAPDU(0x00, 0xB0, 0, 0, 200));
-        harus("Baca EF.CardAccess", r.getSW());
-        return r.getData();
+        return r.getSW() == 0x9000 && r.getData().length > 0 ? r.getData() : null;
     }
 
     private static byte[] baca(CardChannel ch, Pace sm, int fid) throws Exception {
@@ -249,6 +282,7 @@ public final class Paspor {
         GlobalPlatform gp = GlobalPlatform.ambilAlih(ch, induk, pabrik);
         info.accept("Hapus paspor lama");
         gp.hapus(PAKET);
+        gp.hapus(Arrays.copyOf(AID, 6)); // applet e-paspor lain, misalnya THD89, yang memakai AID aplikasi yang sama
         info.accept("Muat applet");
         gp.muat(BerkasCap.baca(cap));
         gp.pasang(PAKET, KELAS, AID, true);

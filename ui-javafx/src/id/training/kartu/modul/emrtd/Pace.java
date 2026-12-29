@@ -17,10 +17,11 @@ import javax.smartcardio.CardException;
 import javax.smartcardio.CommandAPDU;
 import javax.smartcardio.ResponseAPDU;
 
-/** Sisi alat pembaca: PACE ECDH-GM AES-128 dan secure messaging AES (ICAO Doc 9303-11). */
+/** Sisi alat pembaca: PACE ECDH-GM AES-128 (P-256 atau brainpoolP256r1) dan secure messaging AES (ICAO Doc 9303-11). */
 final class Pace {
     static final String OID = "0.4.0.127.0.7.2.2.4.2.2";
     static final int PARAM_P256 = 12;
+    static final int PARAM_BRAINPOOL = 13;
     static final int MRZ = 1;
     static final int CAN = 2;
 
@@ -70,6 +71,21 @@ final class Pace {
             return new BigInteger[] {x, y};
         }
 
+        /** ECDSA dengan tanda tangan r | s; dipakai untuk brainpool, yang tidak lagi didukung Java. */
+        boolean verify(byte[] pub, byte[] hash, byte[] sig) {
+            if (sig.length != 64) {
+                return false;
+            }
+            BigInteger r = new BigInteger(1, Arrays.copyOf(sig, 32));
+            BigInteger s = new BigInteger(1, Arrays.copyOfRange(sig, 32, 64));
+            if (r.signum() == 0 || s.signum() == 0 || r.compareTo(n) >= 0 || s.compareTo(n) >= 0) {
+                return false;
+            }
+            BigInteger w = s.modInverse(n);
+            BigInteger[] q = add(mul(new BigInteger(1, hash).multiply(w).mod(n), g), mul(r.multiply(w).mod(n), point(pub)));
+            return q != null && q[0].mod(n).equals(r);
+        }
+
         BigInteger scalar() {
             return new BigInteger(320, new SecureRandom()).mod(n.subtract(BigInteger.ONE)).add(BigInteger.ONE);
         }
@@ -81,6 +97,44 @@ final class Pace {
             "FFFFFFFF00000000FFFFFFFFFFFFFFFFBCE6FAADA7179E84F3B9CAC2FC632551",
             "6B17D1F2E12C4247F8BCE6E563A440F277037D812DEB33A0F4A13945D898C296",
             "4FE342E2FE1A7F9B8EE7EB4A7C0F9E162BCE33576B315ECECBB6406837BF51F5");
+
+    /** RFC 5639. */
+    static final Curve BRAINPOOL = curve("A9FB57DBA1EEA9BC3E660A909D838D726E3BF623D52620282013481D1F6E5377",
+            "7D5A0975FC2C3057EEF67530417AFFE7FB8055C126DC5C6CE94A4B44F330B5D9",
+            "26DC5C6CE94A4B44F330B5D9BBD77CBF958416295CF7E1CE6BCCDC18FF8C07B6",
+            "A9FB57DBA1EEA9BC3E660A909D838D718C397AA3B561A6F7901E0E82974856A7",
+            "8BD2AEB9CB7E57CB2C4B482FFC81B7AFB9DE27E1E3BD23C23A4453BD9ACE3262",
+            "547EF835C3DAC4FD97F8461A14611DC9C27745132DED8E545C1D54C72F046997");
+
+    /** Kunci publik di dalam SubjectPublicKeyInfo beserta kurvanya. */
+    record Kunci(Curve curve, byte[] point) {
+        static Kunci dari(Der spki) {
+            byte[] alg = spki.child(0).value;
+            byte[] bits = spki.child(1).value;
+            Curve c;
+            if (Arrays.equals(alg, Der.cat(Der.oid("1.2.840.10045.2.1"), Der.oid("1.2.840.10045.3.1.7")))) {
+                c = P256;
+            } else if (Arrays.equals(alg, Der.cat(Der.oid("1.2.840.10045.2.1"), Der.oid("1.3.36.3.3.2.8.1.1.7")))) {
+                c = BRAINPOOL;
+            } else {
+                throw new SecurityException("Kurva kunci chip belum didukung (hanya P-256 dan brainpoolP256r1)");
+            }
+            return new Kunci(c, Arrays.copyOfRange(bits, 1, bits.length));
+        }
+    }
+
+    /** Kurva dari PACEInfo di EF.CardAccess, atau null kalau tidak ada yang didukung. */
+    static Curve choose(byte[] cardAccess) {
+        for (Der d : Der.parse(cardAccess).children()) {
+            if (d.children().size() == 3 && Arrays.equals(d.child(0).raw, Der.oid(OID))) {
+                int id = new BigInteger(d.child(2).value).intValue();
+                if (id == PARAM_P256 || id == PARAM_BRAINPOOL) {
+                    return id == PARAM_P256 ? P256 : BRAINPOOL;
+                }
+            }
+        }
+        return null;
+    }
 
     static Curve curve(String p, String a, String b, String n, String x, String y) {
         return new Curve(new BigInteger(p, 16), new BigInteger(a, 16), new BigInteger(b, 16), new BigInteger(n, 16),
@@ -105,6 +159,11 @@ final class Pace {
     static byte[] kdf(byte[] k, int counter) throws Exception {
         return Arrays.copyOf(MessageDigest.getInstance("SHA-1")
                 .digest(Der.cat(k, new byte[] {0, 0, 0, (byte) counter})), 16);
+    }
+
+    /** Untuk AES-256: SHA-256 penuh (TR-03110 bagian 3). */
+    static byte[] kdf256(byte[] k, int counter) throws Exception {
+        return MessageDigest.getInstance("SHA-256").digest(Der.cat(k, new byte[] {0, 0, 0, (byte) counter}));
     }
 
     /** Kunci password: MRZ di-hash dulu, CAN dipakai apa adanya. */
@@ -152,7 +211,7 @@ final class Pace {
         return Der.parse(r.getData()).find(tag).value;
     }
 
-    static Pace authenticate(CardChannel ch, int type, String secret) throws Exception {
+    static Pace authenticate(CardChannel ch, Curve c, int type, String secret) throws Exception {
         ResponseAPDU r = start(ch, type);
         if (r.getSW() != 0x9000) {
             throw new CardException("PACE tidak bisa dimulai: " + Kripto.sw(r.getSW()));
@@ -160,7 +219,6 @@ final class Pace {
         byte[] z = value(step(ch, 0x10), 0x80, "Nonce PACE");
         BigInteger s = new BigInteger(1, Kripto.aes(Cipher.DECRYPT_MODE, passwordKey(type, secret), new byte[16], z));
 
-        Curve c = P256;
         BigInteger map = c.scalar();
         byte[] peerMap = value(step(ch, 0x10, Der.tlv(0x81, encode(c.mul(map, c.g())))), 0x82, "Pemetaan PACE");
         BigInteger[] g2 = c.add(c.mul(s, c.g()), c.mul(map, c.point(peerMap)));
@@ -182,9 +240,9 @@ final class Pace {
     }
 
     /** Pindah ke kunci sesi baru setelah Chip Authentication. */
-    void rekey(byte[] k) throws Exception {
-        ksEnc = kdf(k, 1);
-        ksMac = kdf(k, 2);
+    void rekey(byte[] k, boolean aes256) throws Exception {
+        ksEnc = aes256 ? kdf256(k, 1) : kdf(k, 1);
+        ksMac = aes256 ? kdf256(k, 2) : kdf(k, 2);
         Arrays.fill(ssc, (byte) 0);
     }
 

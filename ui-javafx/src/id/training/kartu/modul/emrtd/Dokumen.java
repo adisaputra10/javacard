@@ -31,6 +31,7 @@ import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.TreeMap;
@@ -43,6 +44,7 @@ final class Dokumen {
     static final String OID_LDS_SO = "2.23.136.1.1.1";
     static final String OID_SHA256 = "2.16.840.1.101.3.4.2.1";
     static final String OID_ECDSA_SHA256 = "1.2.840.10045.4.3.2";
+    static final String OID_RSA_SHA256 = "1.2.840.113549.1.1.11";
     static final String OID_CONTENT_TYPE = "1.2.840.113549.1.9.3";
     static final String OID_MESSAGE_DIGEST = "1.2.840.113549.1.9.4";
 
@@ -314,7 +316,7 @@ final class Dokumen {
      * Passive Authentication: rantai CSCA > DS, tanda tangan SOD, lalu hash setiap DG yang dibaca.
      * Melempar SecurityException kalau ada yang tidak cocok; mengembalikan sertifikat DS.
      */
-    static X509Certificate passiveAuth(byte[] sod, Map<Integer, byte[]> dgs, X509Certificate csca) throws Exception {
+    static X509Certificate passiveAuth(byte[] sod, Map<Integer, byte[]> dgs, List<X509Certificate> dipercaya) throws Exception {
         Der cms = Der.parse(sod).child(0);
         need(Arrays.equals(cms.child(0).raw, Der.oid(OID_SIGNED_DATA)), "SOD bukan SignedData");
         Der sd = cms.child(1).child(0);
@@ -323,15 +325,23 @@ final class Dokumen {
         byte[] lds = encap.child(1).child(0).value;
         X509Certificate ds = x509(sd.child(3).child(0).raw);
 
+        X509Certificate csca = null;
+        boolean dikenal = false;
+        for (X509Certificate c : dipercaya) { // beberapa CSCA boleh bernama sama, misalnya setelah pergantian kunci
+            if (c.getBasicConstraints() >= 0 && ds.getIssuerX500Principal().equals(c.getSubjectX500Principal())) {
+                dikenal = true;
+                try {
+                    ds.verify(c.getPublicKey());
+                    csca = c;
+                } catch (java.security.GeneralSecurityException e) {
+                    // coba CSCA berikutnya
+                }
+            }
+        }
+        need(dikenal, "penerbitnya belum dipercaya: " + ds.getIssuerX500Principal().getName());
+        need(csca != null, "Sertifikat DS tidak ditandatangani CSCA tepercaya");
         csca.checkValidity();
         ds.checkValidity();
-        need(csca.getBasicConstraints() >= 0, "CSCA bukan sertifikat CA");
-        need(ds.getIssuerX500Principal().equals(csca.getSubjectX500Principal()), "Penerbit DS bukan CSCA ini");
-        try {
-            ds.verify(csca.getPublicKey());
-        } catch (java.security.GeneralSecurityException e) {
-            throw new SecurityException("Sertifikat DS tidak ditandatangani CSCA tepercaya");
-        }
 
         Der info = sd.child(4).child(0);
         need(new java.math.BigInteger(info.child(1).child(1).value).equals(ds.getSerialNumber()),
@@ -348,7 +358,10 @@ final class Dokumen {
             }
         }
         need(type && digest, "Atribut tanda tangan SOD tidak cocok");
-        Signature s = Signature.getInstance("SHA256withECDSA");
+        byte[] alg = info.child(4).child(0).raw;
+        boolean rsa = Arrays.equals(alg, Der.oid(OID_RSA_SHA256));
+        need(rsa || Arrays.equals(alg, Der.oid(OID_ECDSA_SHA256)), "Jenis tanda tangan SOD belum didukung");
+        Signature s = Signature.getInstance(rsa ? "SHA256withRSA" : "SHA256withECDSA");
         s.initVerify(ds.getPublicKey());
         s.update(Der.set(attrs.value));
         need(s.verify(info.child(5).value), "Tanda tangan SOD salah");
@@ -357,9 +370,9 @@ final class Dokumen {
         for (Der h : Der.parse(lds).child(2).children()) {
             signed.put((int) h.child(0).value[0], h.child(1).value);
         }
-        // DG3 boleh tidak terbaca (butuh EAC), tetapi DG lain wajib lengkap dan tidak boleh ada tambahan.
+        // DG3 dan DG4 boleh tidak terbaca (butuh EAC), tetapi DG lain wajib lengkap dan tidak boleh ada tambahan.
         java.util.Set<Integer> wajib = new java.util.TreeSet<>(signed.keySet());
-        wajib.remove(3);
+        wajib.removeAll(List.of(3, 4));
         need(signed.keySet().containsAll(dgs.keySet()) && dgs.keySet().containsAll(wajib), "Daftar DG berbeda dengan SOD");
         for (Map.Entry<Integer, byte[]> e : dgs.entrySet()) {
             need(MessageDigest.isEqual(signed.get(e.getKey()), sha256(e.getValue())), "Hash DG" + e.getKey() + " tidak cocok");
@@ -368,6 +381,10 @@ final class Dokumen {
     }
 
     static boolean activeAuth(byte[] dg15, byte[] challenge, byte[] sig) throws Exception {
+        Pace.Kunci chip = Pace.Kunci.dari(Der.parse(dg15).child(0));
+        if (chip.curve() == Pace.BRAINPOOL) {
+            return chip.curve().verify(chip.point(), sha256(challenge), sig);
+        }
         PublicKey k = KeyFactory.getInstance("EC").generatePublic(new X509EncodedKeySpec(Der.parse(dg15).child(0).raw));
         Signature s = Signature.getInstance("SHA256withECDSAinP1363Format");
         s.initVerify(k);

@@ -150,6 +150,10 @@ public final class Uji {
                 tab(0);
                 tekan("#tombolTap");
                 cek(s.nama() + " #" + putaran + ": perso dan baca paspor", "Paspor diterima".equals(teks("#putusan")));
+                // emrtd_applet tidak ada di repo publik, jadi bagian ini hanya jalan di PC yang punya foldernya.
+                if (putaran == 1 && java.nio.file.Files.isDirectory(repo.resolve("emrtd_applet"))) {
+                    thd89(s.nama());
+                }
             }
             for (Simulator s : diuji) {
                 fx(() -> {
@@ -161,6 +165,39 @@ public final class Uji {
             Thread.sleep(2500);
             selesai();
             cek("#" + putaran + " dimatikan: " + teks("#status"), (dipakai || !teks("#status").equals("Siap")) && !Simulator.ORACLE.nyala());
+        }
+    }
+
+    /** Kedua applet memakai AID yang sama: perso yang satu harus menggantikan yang lain, dan sebaliknya. */
+    private static void thd89(String nama) throws Exception {
+        for (int jenis : new int[] {1, 1, 0}) {
+            tab(1);
+            fx(() -> {
+                ((ComboBox<?>) cari("#jenisApplet")).getSelectionModel().select(jenis);
+                return 0;
+            });
+            Thread.sleep(400);
+            if (jenis == 1) {
+                cek(nama + " THD89: isian CAN tidak ditampilkan", cari("#perso_can") == null);
+                isi("#perso_lahir", "741399");
+                tekan("#tombolPerso");
+                cek(nama + " THD89: tanggal salah ditolak", teks("#pesanPerso").contains("YYMMDD"));
+                isi("#perso_lahir", "740812");
+            }
+            tekan("#tombolPerso");
+            System.out.println("       " + teks("#pesanPerso"));
+            cek(nama + (jenis == 1 ? " THD89" : " kembali ke emrtd") + ": perso", teks("#pesanPerso").startsWith("Perso selesai"));
+            if (jenis == 1) {
+                gambar("perso-thd89");
+            }
+            tab(0);
+            tekan("#tombolTap");
+            System.out.println("       " + teks("#pesanTap"));
+            cek(nama + (jenis == 1 ? " THD89" : " kembali ke emrtd") + ": baca", "Paspor diterima".equals(teks("#putusan"))
+                    && sc.getRoot().lookupAll(".dilewati").size() == jenis);
+            if (jenis == 1) {
+                gambar("tap-thd89");
+            }
         }
     }
 

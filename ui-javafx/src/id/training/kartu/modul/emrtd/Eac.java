@@ -31,6 +31,7 @@ import javax.smartcardio.ResponseAPDU;
 /** EAC versi 1 (BSI TR-03110): sertifikat CV, Chip Authentication, Terminal Authentication, dan DG3. */
 final class Eac {
     static final String OID_CA = "0.4.0.127.0.7.2.2.3.2.2";
+    static final String OID_CA_256 = "0.4.0.127.0.7.2.2.3.2.4";
     static final String OID_PK = "0.4.0.127.0.7.2.2.1.2";
     static final String OID_TA = "0.4.0.127.0.7.2.2.2";
     static final String OID_TA_ECDSA = "0.4.0.127.0.7.2.2.2.2.3";
@@ -136,14 +137,24 @@ final class Eac {
                 Der.seq(Der.oid(OID_PK), Dokumen.spki(caPoint)), Der.seq(Der.oid(OID_TA), Der.integer(1)));
     }
 
-    static byte[] caPoint(byte[] dg14) {
-        for (Der d : Der.parse(dg14).child(0).children()) {
-            if (Arrays.equals(d.child(0).raw, Der.oid(OID_PK))) {
-                byte[] bits = d.child(1).child(1).value;
-                return Arrays.copyOfRange(bits, 1, bits.length);
+    /** Kunci dan jenis Chip Authentication yang ditawarkan DG14. */
+    record ChipAuth(Pace.Kunci kunci, boolean aes256) {
+        static ChipAuth dari(byte[] dg14) {
+            Pace.Kunci k = null;
+            Boolean aes256 = null;
+            for (Der d : Der.parse(dg14).child(0).children()) {
+                byte[] o = d.child(0).raw;
+                if (Arrays.equals(o, Der.oid(OID_PK))) {
+                    k = Pace.Kunci.dari(d.child(1));
+                } else if (Arrays.equals(o, Der.oid(OID_CA)) || Arrays.equals(o, Der.oid(OID_CA_256))) {
+                    aes256 = Arrays.equals(o, Der.oid(OID_CA_256));
+                }
             }
+            if (k == null || aes256 == null) {
+                throw new SecurityException("DG14 tidak memuat Chip Authentication yang didukung (ECDH dengan AES-128 atau AES-256)");
+            }
+            return new ChipAuth(k, aes256);
         }
-        throw new SecurityException("DG14 tidak memuat kunci Chip Authentication");
     }
 
     // ------------------------------------------------------------------------------- PROTOKOL
@@ -156,12 +167,14 @@ final class Eac {
     }
 
     /** Chip Authentication. Mengembalikan X kunci sementara alat pembaca, dipakai di Terminal Authentication. */
-    static byte[] chipAuth(CardChannel ch, Pace sm, byte[] caPoint) throws Exception {
-        ok(sm.send(ch, 0x22, 0x41, 0xA4, Der.tlv(0x80, Der.parse(Der.oid(OID_CA)).value), 0), "MSE Chip Authentication");
-        BigInteger d = Pace.P256.scalar();
-        byte[] mine = Pace.encode(Pace.P256.mul(d, Pace.P256.g()));
+    static byte[] chipAuth(CardChannel ch, Pace sm, ChipAuth ca) throws Exception {
+        String oid = ca.aes256 ? OID_CA_256 : OID_CA;
+        Pace.Curve c = ca.kunci.curve();
+        ok(sm.send(ch, 0x22, 0x41, 0xA4, Der.tlv(0x80, Der.parse(Der.oid(oid)).value), 0), "MSE Chip Authentication");
+        BigInteger d = c.scalar();
+        byte[] mine = Pace.encode(c.mul(d, c.g()));
         ok(sm.send(ch, 0x86, 0, 0, Der.tlv(0x7C, Der.tlv(0x80, mine)), 256), "Chip Authentication");
-        sm.rekey(Pace.fixed(Pace.P256.mul(d, Pace.P256.point(caPoint))[0]));
+        sm.rekey(Pace.fixed(c.mul(d, c.point(ca.kunci.point()))[0]), ca.aes256);
         return Arrays.copyOfRange(mine, 1, 33);
     }
 

@@ -102,7 +102,11 @@ public final class Pembaca {
         try {
             return kerja.jalan(new Sambungan(kartu, log));
         } finally {
-            kartu.disconnect(true);
+            try {
+                kartu.disconnect(true);
+            } catch (CardException e) {
+                log.accept("Reset kartu gagal: " + e.getMessage()); // galat dari kerja, kalau ada, lebih penting
+            }
         }
     }
 

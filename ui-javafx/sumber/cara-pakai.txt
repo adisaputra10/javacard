@@ -30,6 +30,10 @@ Kunci kartu seperti kata sandi untuk mengubah isi kartu.
   Kalau penjual hanya memberi satu kunci, isikan kunci yang sama di ketiga baris.
 - Jangan mencoba-coba kunci pada kartu fisik. Salah berulang kali bisa membuat kartu terkunci selamanya.
 
+MENGISI APPLET E-PASPOR THD89
+
+Hanya kalau Anda punya folder emrtd_applet. Di tab Perso, pada "Applet yang ditulis", pilih E-paspor THD89, pilih foldernya, lalu tekan Tulis ke kartu. E-paspor latihan di kartu itu akan digantikan.
+
 MENAMBAH APPLET LAIN
 
 Applet adalah program kecil di dalam kartu. Berkasnya berakhiran .cap.
@@ -45,5 +49,6 @@ ARTI TULISAN DI LAYAR
 - Menunggu kartu: simulator belum dinyalakan, atau kartu belum ditempelkan.
 - Belum terpasang: applet itu belum ada di kartu. Untuk E-paspor, tekan Perso > Tulis ke kartu.
 - Paspor diterima: semua pemeriksaan keaslian lulus.
+- Penerbitnya belum dipercaya: paspornya dari penerbit lain. Tekan "Tambah sertifikat CSCA..." di tab Baca paspor, lalu pilih berkas sertifikat dari penerbit itu.
 - Dilewati: pemeriksaan sidik jari tidak dilakukan karena komputer ini tidak punya kuncinya. Ini wajar di komputer lain.
 - Pilih berkas kunci kartu dulu: untuk simulator, pilih folder emrtd di tab Perso. Untuk kartu fisik, pilih berkas kunci dari penjual.
